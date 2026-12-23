@@ -1,0 +1,66 @@
+// Bugs that were fixed once and should stay fixed: undo and setup, team count, buzz keys, tied bids, the phone auction bar, a lost host, narrow screens.
+const { devices } = require('playwright');
+const U = require('./util');
+module.exports = {
+  name: 'Regressions: undo, team count, keys, tied bids, phone auction bar, lost host, narrow screens',
+  async run(browser, ctx) {
+    const errs = [];
+    const p = await U.newPage(browser, { viewport: { width: 1366, height: 768 } }, errs, 'local host');
+    await p.goto(U.hostUrl(ctx)); await U.sleep(600);
+    for (let w = 320; w <= 1920; w += 40) {                                // home screen never scrolls sideways
+      await p.setViewportSize({ width: w, height: 800 });
+      const over = await p.evaluate(() => { const s = document.querySelector('#stage'); return s.scrollWidth - s.clientWidth; });
+      U.assert(over <= 0, `home scrolls sideways by ${over}px at ${w}px wide`);
+    }
+    await p.setViewportSize({ width: 1366, height: 768 });
+
+    await p.click('.mode.lo [data-a=mode]'); await U.sleep(200);
+    await p.fill('#tk0', 'G'); await p.dispatchEvent('#tk0', 'change'); await p.click('text=6 teams'); await U.sleep(100);
+    let s = await U.state(p);
+    U.assert(s.teams[0].key === 'G' && new Set(s.teams.map(t => t.key)).size === 6, `buzz keys clash: ${s.teams.map(t => t.key)}`);
+
+    await p.click('#nav [data-v=r1]'); await p.keyboard.press('Space'); await p.keyboard.press('Space');
+    await p.keyboard.press('g'); await p.keyboard.press('Enter');
+    await p.click('#nav [data-v=setup]'); await p.fill('#tn0', 'Renamed'); await U.setClock(p, 'q', 45);
+    await p.click('#b-ph'); await p.click('[data-a=newroom]'); await U.sleep(300);
+    const room = (await U.state(p)).room; await p.click('[data-a=closem]');
+    await p.click('#nav [data-v=r1]'); await p.keyboard.press('Control+z'); s = await U.state(p);
+    U.assert(s.teams[0].s.r1 === 0 && s.q.r1.ph === 'buzz', 'undo takes back the correct answer');
+    U.assert(s.room === room && s.teams[0].name === 'Renamed' && s.set.q === 45, `undo changed the setup: ${s.room}, ${s.teams[0].name}, ${s.set.q}`);
+
+    await p.click('#nav [data-v=r4]'); await p.keyboard.press('Space'); await U.sleep(100);
+    await p.evaluate(() => { const k = 'marvel-trivia-night-v1', s = JSON.parse(localStorage.getItem(k)); s.teams[0].s.r4 = 15; s.teams[0].s.r1 = 3; localStorage.setItem(k, JSON.stringify(s)); });
+    await p.reload(); await U.sleep(500); await p.click('[data-a=resume]'); await p.click('#nav [data-v=setup]');
+    await p.click('text=5 teams'); await p.click('[data-a=ok]'); s = await U.state(p);
+    U.assert(s.au === null && s.teams[0].s.r4 === 0 && s.teams[0].s.r1 === 3, 'a new team count clears auction points and keeps the rest');
+    await p.close();
+
+    const host = await U.newPage(browser, { viewport: { width: 1366, height: 768 } }, errs, 'host');
+    await host.goto(U.hostUrl(ctx)); await U.sleep(800); await host.click('.mode.on [data-a=mode]'); await U.sleep(300);
+    const code = await U.roomOf(host), phones = [];
+    for (const t of [0, 1]) {
+      const q = await U.newPage(browser, { ...devices['iPhone 13'] }, errs, 'phone ' + t);
+      if (t === 0) await q.clock.install();
+      await q.goto(U.playerUrl(ctx, code)); await U.until(() => q.isVisible(`.ptm[data-t="${t}"]`)); await q.click(`.ptm[data-t="${t}"]`); phones.push(q);
+    }
+    await host.click('#nav [data-v=r4]'); await host.keyboard.press('Space'); await U.sleep(200); await host.keyboard.press('Space');
+    for (const q of phones) U.assert(await U.until(async () => (await q.textContent('.pill')).includes('Bid 1')), 'phones show Bid 1');
+    await Promise.all(phones.map(q => q.evaluate(() => document.querySelector('.pill').click()))); await U.sleep(500);
+    const bids = (await U.state(host)).au.bids;
+    U.assert(bids.length === 1 && bids[0].a === 1, `two taps on "Bid 1" should make one bid of 1, got ${JSON.stringify(bids)}`);
+    const other = phones[1 - bids[0].t];
+    U.assert(await U.until(async () => (await other.textContent('.pill')).includes('Bid 2')), 'the slower player is offered Bid 2');
+    await other.click('.pill');
+    U.assert(await U.until(async () => (await U.state(host)).au.bids.length === 2), 'and can still bid it');
+
+    const bar = await phones[0].innerText('.pbar');
+    U.assert(/30 coins · max bid 27/.test(bar) && /Coins left/.test(bar) && /\d+ seconds/.test(bar), 'the phone bar shows coins, max bid and the clock: ' + bar.replace(/\s+/g, ' '));
+    const clock = await phones[0].evaluate(() => { const r = document.querySelector('#pclk').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, screen: innerHeight }; }); // read in one step: the phone redraws on every update
+    U.assert(clock.bottom > clock.top && clock.top >= 0 && clock.bottom <= clock.screen, `the bid clock is on screen without scrolling: ${JSON.stringify(clock)}`);
+
+    U.assert(!(await phones[0].isVisible('#plost')), 'no warning while the host is there');
+    await host.close(); await phones[0].clock.fastForward(30000);
+    U.assert(await U.until(() => phones[0].isVisible('#plost')), 'players are told when the host is gone');
+    U.noErrors(errs);
+  }
+};

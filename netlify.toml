@@ -1,0 +1,3 @@
+# Used when this project is connected to Netlify through Git. Drag-and-drop deploys use the site/ folder directly.
+[build]
+  publish = "site"
