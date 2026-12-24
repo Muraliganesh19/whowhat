@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math Battle · Who What</title>
+<meta name="description" content="A quick BODMAS party game: everyone gets the same sum, and the fastest correct answer wins the point.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Bangers&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared.css">
+<style>
+body{grid-template-rows:auto minmax(0,1fr)}
+#top{justify-content:space-between}
+#top .brand{margin-right:auto}
+.tools{width:auto!important}
+
+/* welcome */
+.hero{background:radial-gradient(#ef4a4a 1.6px,transparent 1.8px) 0 0/12px 12px #d62828;color:#fff;border:3px solid #000;border-radius:10px;box-shadow:8px 8px 0 #000;padding:clamp(22px,4vw,52px);display:grid;gap:16px;justify-items:start}
+.hero h1{font-size:clamp(54px,8vw,112px);text-shadow:4px 4px 0 #000}
+.hero p{margin:0;font-weight:700;font-size:clamp(17px,1.6vw,22px);max-width:34em}
+.hero .hs{background:#fff;color:#111;border:3px solid #000;border-radius:8px;box-shadow:4px 4px 0 #000;padding:8px 18px;font:400 clamp(30px,4.4vw,60px)/1.1 var(--d);transform:rotate(-2deg)}
+.hero .hs i{font-style:normal;color:var(--red)}
+.hero .ctrl{justify-content:flex-start}
+.hero .btn{border-radius:999px;min-width:120px}
+.hero .dark{background:#000;color:#fff}
+.jf{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}
+.jf label{flex-basis:100%;font-weight:800}
+.jf input{font:400 30px/1 var(--d);letter-spacing:.14em;text-transform:uppercase;width:132px;text-align:center;background:#fff;color:#111;border:3px solid #000;border-radius:8px;min-height:56px}
+
+/* lobby */
+.plist{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+.plist li{display:grid;grid-template-columns:20px minmax(0,1fr) auto 46px;gap:12px;align-items:center;font-weight:800;font-size:18px;min-height:46px}
+.plist .dot{margin:0;background:var(--tc)}
+.plist .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist small{font-size:14px;font-weight:600;color:var(--mut)}
+.addme{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:16px;padding-top:16px;border-top:3px dashed #00000026}
+.addme .f{flex:1 1 170px}
+.gh{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.gh h2{margin-right:auto}
+.opt{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:10px}
+.opt .seg{margin:6px 0 10px}
+
+/* the sum */
+.game{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,320px);gap:clamp(14px,2vw,24px);align-items:start}
+.qh{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap}
+.qh .qn{font-weight:800;font-size:clamp(15px,1.3vw,18px)}
+.qh .tag{margin-left:auto;background:#111;color:#fff;border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px}
+.sumw{container-type:inline-size}
+.sum{font:400 clamp(30px,min(17vh,calc(230cqw / var(--n,14))),150px)/1.05 var(--d);letter-spacing:.02em;text-align:center;margin:.3em 0!important;color:#111;white-space:nowrap}
+.sum .big3{color:var(--red)}
+.row{display:flex;align-items:center;justify-content:center;gap:clamp(14px,2.4vw,32px);flex-wrap:wrap}
+.said{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;justify-content:center}
+.said li{max-width:100%;display:inline-flex;align-items:center;gap:8px;border:3px solid #000;border-radius:999px;padding:4px 14px 4px 6px;font-weight:800;background:#f1eff7;color:#5a5470}
+.said span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.said i{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #000;background:var(--tc);font:800 14px/18px Archivo,sans-serif;text-align:center;color:#000}
+.said b{flex:none}
+.said .in{background:#fff;color:#111}
+.said .no{background:#ffe1dd;color:#111}
+.said .ok{background:#d4f6e1;color:#111}
+
+/* number pad */
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(100%,360px);margin:0 auto}
+.pad .box{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:62px;border:3px solid #000;border-radius:8px;background:#fff;color:#111;font:400 46px/1 var(--d);letter-spacing:.06em}
+.pad .box.none{color:#a49fb6}
+.pad button{min-height:clamp(48px,8.4vh,66px);border:3px solid #000;border-radius:8px;box-shadow:0 4px 0 #000;background:#fff;color:#111;font:400 32px/1 var(--d);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.pad button:active:not([disabled]){transform:translateY(3px);box-shadow:0 1px 0 #000}
+.pad .go{background:var(--grn);color:#fff}
+.pad .del{background:#eeeaff}
+.pad button[disabled]{opacity:.45;cursor:default}
+.verd{margin:0!important;font-weight:800;font-size:clamp(18px,1.7vw,23px);text-align:center;border:3px solid #000;border-radius:8px;padding:10px 16px;background:var(--yel);color:#111}
+.verd.ok{background:var(--grn);color:#fff}
+.verd.no{background:#ffe1dd}
+
+/* the result */
+.res2{display:flex;flex-wrap:wrap;gap:clamp(14px,3vw,44px);align-items:center;justify-content:center;margin-top:10px}
+.why{display:grid;gap:6px;margin:0;padding:0;list-style:none;font:400 clamp(24px,2.8vw,42px)/1.15 var(--d);letter-spacing:.02em}
+.why li{display:grid;grid-template-columns:minmax(84px,auto) minmax(0,1fr);gap:14px;align-items:center}
+.why span{font:800 14px/1.2 Archivo,sans-serif;letter-spacing:0;color:var(--mut);text-align:right}
+.why li:last-child{color:var(--red)}
+.wt{text-align:center;font-weight:800;margin:4px 0 0!important;font-size:clamp(16px,1.5vw,20px)}
+.nxt{text-align:center;color:var(--mut);font-weight:600;margin-top:14px!important}
+
+/* scores */
+.rank{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.rank li{display:grid;grid-template-columns:26px 18px minmax(0,1fr) auto;gap:10px;align-items:center;font-weight:800;font-size:17px;border-radius:6px;padding:2px 8px}
+.rank li>b{font:400 22px/1 var(--d);color:var(--mut)}
+.rank li>i{width:18px;height:18px;border-radius:50%;background:var(--tc);border:2px solid #000}
+.rank li>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank li>em{font:400 28px/1 var(--d);text-align:right}
+.rank li.me{background:var(--yel)}
+.rank.full li{grid-template-columns:34px 20px minmax(0,1fr) auto 70px;font-size:clamp(17px,1.6vw,22px);padding:6px 10px;border-bottom:2px solid #0000001a;border-radius:0}
+.rank.full small{font-weight:600;font-size:14px;color:var(--mut);text-align:right}
+.rank.full em{font-size:36px;color:var(--red)}
+.rank.full li.me{border-radius:6px}
+.win h1{color:#111}
+
+/* player screens */
+.pw .pbody{padding:12px 12px 20px}
+.pw .panel{width:100%;max-width:620px;padding:14px 16px;text-align:left}
+.pw .sum{font-size:clamp(28px,min(10vh,calc(230cqw / var(--n,14))),84px);margin:.12em 0 .1em!important}
+.pw .clk{width:62px;border-width:3px}.pw .clk b{font-size:25px}
+.pw .qh{flex-wrap:nowrap}
+.pw .said{display:none}
+.pw .rank li{font-size:16px;padding-block:0}.pw .rank em{font-size:24px}
+.pw .verd{width:100%;max-width:620px}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}.game>.wrap{display:contents}.game .pad{order:1}.game .ctrl{order:2}.game .wrap>.panel+.panel,.game .wrap:last-child>.panel{order:3}}
+@media(max-width:600px){#top [data-a=fs],.game .said{display:none}.game .clk{width:62px}.game .clk b{font-size:25px}.game .qh{flex-wrap:nowrap}.game .sum{margin:.12em 0!important}.game .panel{padding:14px 16px}.rank.full li{grid-template-columns:28px 18px minmax(0,1fr) auto}.rank.full small{display:none}.why li{grid-template-columns:72px minmax(0,1fr);gap:10px}}
+</style>
+</head>
+<body>
+<header id="top">
+  <a class="plat" href="../index.html" title="All Who What games">‹ Who What</a>
+  <button class="brand" data-a="home">Math Battle</button>
+  <div class="tools"><button class="tb" id="b-snd" data-a="mute">Sound on</button><button class="tb" data-a="fs">Full screen</button></div>
+</header>
+<main id="stage"><p class="fine">Loading the game…</p></main>
+<div id="modal" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="../qrcode.js"></script>
+<script src="../shared.js"></script>
+<script src="questions.js"></script>
+<script>
+{
+/* ---------- the rules in numbers ---------- */
+const GAME='math', LS='who-what-math-v1', MAXP=12;
+const COLORS=['#ff4d3d','#2f8bff','#25c06a','#ffb000','#c45cff','#13c2cf','#ff7ab8','#9bd13c','#ff8a3d','#8c9bff','#b98a5e','#d9d6e3'];
+const COUNTS=[5,10,15], CLOCKS=[10,20,30], LEVELS={easy:'Easy', tricky:'Tricky'};
+const READY_MS=3000, SHOW_MS=6000;     // the 3-2-1 before the first sum, and how long an answer stays up
+const GRACE_MS=700;                    // after a right answer, wait this long for one that was typed sooner but arrives later
+const LAG_MS=1500;                     // the most a slow connection can take off a player's time
+
+/* ---------- state: the host's game, saved after every change ----------
+   S.g is the game in play. ph: ready → open → done → (next sum) open …; at: when that phase began.
+   ans: who has answered this sum, {pid, ms, ok}. The answer itself is only sent to players once the sum is over. */
+let S=null;
+const fresh = () => ({v:1, view:'home', room:newRoom(GAME), hostKey:rid()+rid(), players:[], set:{n:10, level:'easy', secs:20}, g:null, saved:0});
+function save(){ S.saved=Date.now(); try { localStorage.setItem(LS,JSON.stringify(S)); } catch(e){} }
+function load(){
+  let d=null; try { d=JSON.parse(localStorage.getItem(LS)); } catch(e){}
+  if (!d || d.v!==1 || !Array.isArray(d.players) || !d.set) return null;
+  if (d.view==='play' && !d.g) d.view='lobby';
+  if (Date.now()-d.saved>2*3600e3){ d.view='home'; d.players=[]; d.g=null; }          // hours later it's a new game night
+  if (d.view==='play' && d.g){                                                        // reloaded mid-game: wait for the host
+    const g=d.g; g.hold=true;
+    if (g.ph==='open'){ g.qs[g.i]=SUMS.make(1,d.set.level,g.qs.map(q=>q.t))[0]; g.ph='ready'; g.ans=[]; g.due=0; g.n++; }   // that sum has been seen, so use another
+  }
+  return d;
+}
+const change = fn => { fn(); save(); render(); bcast(); };
+const meSeat = () => S.players.findIndex(p=>p.me);
+const online = p => p.me || (NET.dev.has(p.dev) && (NET.cf || Date.now()-NET.dev.get(p.dev)<45000));
+const clean = v => String(v).replace(/\s+/g,' ').trim().slice(0,18);
+
+/* ---------- players ---------- */
+function freeName(name,self){
+  const used=x=>S.players.some(p=>p!==self && p.name.toLowerCase()===x.toLowerCase());
+  let out=name; for (let k=2; used(out); k++) out=name.slice(0,15)+' '+k; return out;
+}
+function addPlayer(name,extra){
+  if (S.players.length>=MAXP) return null;
+  const color=COLORS.find(c=>!S.players.some(p=>p.color===c)), p={pid:rid(), name:freeName(name), color, pts:0, best:null, ...extra};
+  S.players.push(p); return p;
+}
+function takeSeat(dev,raw){
+  const name=clean(raw); if (!name) return;
+  let p=S.players.find(x=>x.dev===dev);
+  if (!p){ p=S.players.find(x=>!x.me && !online(x) && x.name.toLowerCase()===name.toLowerCase()); if (p) p.dev=dev; }   // back on another phone
+  if (p) p.name=freeName(name,p); else if (!addPlayer(name,{dev})) return;
+  save(); renderKeep(); bcast();
+}
+
+/* ---------- playing ---------- */
+const keyNow = () => S.g.id+':'+S.g.n;
+function begin(){
+  if (!S.players.length) return;
+  change(()=>{
+    S.players.forEach(p=>{ p.pts=0; p.best=null; });
+    S.g={id:rid().slice(0,6), n:0, qs:SUMS.make(S.set.n,S.set.level), i:0, ph:'ready', at:Date.now(), ans:[], due:0, win:null, hold:false}; S.view='play';
+  });
+}
+function openSum(){ change(()=>{ const g=S.g; Object.assign(g,{ph:'open', at:Date.now(), ans:[], due:0, win:null, hold:false}); g.n++; }); SFX.flip(); }
+function answer(p,a,ms,k){
+  const g=S.g; if (S.view!=='play' || !g || g.ph!=='open' || k!==keyNow() || !Number.isInteger(a) || g.ans.some(x=>x.pid===p.pid)) return;
+  const el=Date.now()-g.at;
+  ms=Number.isFinite(ms) ? Math.round(Math.max(0, el-LAG_MS, Math.min(ms,el))) : el;   // the player's own clock decides, within reason
+  if (ms>S.set.secs*1000) return;
+  const ok=a===g.qs[g.i].a;
+  change(()=>{ g.ans.push({pid:p.pid, ms, ok}); if (ok && !g.due) g.due=Date.now()+GRACE_MS; });
+  if (!ok && p.me) SFX.wrong(); else if (!g.due) SFX.tick();
+  if (S.players.filter(online).every(x=>g.ans.some(y=>y.pid===x.pid))) closeSum();
+}
+function closeSum(){
+  const g=S.g; if (g.ph!=='open') return;
+  const right=g.ans.filter(x=>x.ok && S.players.some(p=>p.pid===x.pid)).sort((x,y)=>x.ms-y.ms)[0];
+  change(()=>{
+    g.ph='done'; g.at=Date.now(); g.win=right?right.pid:null;
+    if (right){ const p=S.players.find(x=>x.pid===right.pid); p.pts++; }
+    for (const x of g.ans) if (x.ok){ const p=S.players.find(y=>y.pid===x.pid); if (p && (p.best==null || x.ms<p.best)) p.best=x.ms; }
+  });
+  right ? SFX.right() : SFX.end();
+}
+function nextSum(){
+  const g=S.g; if (S.view!=='play' || !g) return;
+  if (g.ph==='ready'){ if (g.hold) change(()=>{ g.hold=false; g.at=Date.now(); }); return; }
+  if (g.ph!=='done') return;
+  if (g.i+1<g.qs.length){ g.i++; openSum(); } else finish();
+}
+function finish(){ change(()=>{ S.view='final'; S.g=null; }); if (S.players.some(p=>p.pts)) confetti(); SFX.fanfare(); }
+setInterval(()=>{                        // moves the game along
+  if (PHONE || !S || S.view!=='play' || !S.g) return;
+  const g=S.g, el=Date.now()-g.at;
+  if (g.ph==='open'){ if ((g.due && Date.now()>=g.due) || el>=S.set.secs*1000+GRACE_MS) closeSum(); }
+  else if (!g.hold && el>=(g.ph==='ready'?READY_MS:SHOW_MS)) g.ph==='ready' ? openSum() : nextSum();
+},50);
+
+/* ---------- network: the host's side ---------- */
+const NET={r:null, up:0, cf:false, dev:new Map()};
+let lastTs=0, bT=0;
+function netStart(){                     // only once someone hosts, so looking at the welcome screen doesn't use up a room code
+  if (!HOSTED || NET.r || CF===null || S.view==='home') return;
+  const up=n=>{ NET.up=n; if (n) bcast(true); netBits(); };
+  NET.cf=CF;
+  NET.r=CF ? cfRelay(S.room,'host',hostMsg,up,{key:()=>S.hostKey, onTaken:()=>{ NET.r=null; NET.up=0; S.room=newRoom(GAME); save(); render(); netStart(); toast('That room code was taken, so the game picked a new one: '+S.room); }})
+           : relay(S.room,['in'],hostMsg,up);
+}
+function bcast(now){ if (!NET.r) return; clearTimeout(bT); bT=setTimeout(()=>{ if (NET.r) NET.r.pub('host',gameState(),true); }, now?0:20); }
+setInterval(()=>{ if (NET.r && !NET.cf && S.g && S.g.ph==='open') bcast(true); },2000);     // the public relays can lose a message, and a sum is short
+setInterval(()=>{ if (NET.r && !NET.cf){ bcast(true); netBits(); } },10000);
+function hostMsg(topic,m){
+  if (topic==='sys'){                    // room server: who's connected
+    if (m.t==='roster' && Array.isArray(m.devs)){ NET.dev.clear(); m.devs.forEach(d=>{ if (d && typeof d.dev==='string') NET.dev.set(d.dev,Date.now()); }); netBits(); }
+    else if (m.t==='bye' && typeof m.dev==='string'){ NET.dev.delete(m.dev); netBits(); }
+    return;
+  }
+  if (topic!=='in' || typeof m.dev!=='string' || !m.dev) return;
+  const dev=m.dev.slice(0,40), known=NET.dev.has(dev); NET.dev.set(dev,Date.now()); if (!known) netBits();
+  if (m.t==='hi'){ if (m.need) bcast(true); if (typeof m.name==='string') takeSeat(dev,m.name); return; }
+  const p=S.players.find(x=>x.dev===dev);          // the device decides whose answer it is
+  if (m.t==='ans' && p) answer(p,m.a,m.ms,m.k);
+}
+/* What every screen is drawn from: the host sends this to players and also draws its own screen from it. */
+function gameState(){
+  const g=S.g, at=pid=>S.players.findIndex(p=>p.pid===pid);
+  const o={t:'state', g:GAME, ts:(lastTs=Math.max(Date.now(),lastTs+1)), v:S.view, full:S.players.length>=MAXP?1:0, set:S.set,
+    players:S.players.map(p=>({n:p.name, c:p.color, s:p.pts, b:p.best, ...(p.dev?{d:seatTag(p.dev)}:{})}))};
+  if (S.view==='play' && g){
+    const q=g.qs[g.i];
+    o.q={k:keyNow(), i:g.i, N:g.qs.length, ph:g.ph, hold:g.hold?1:0, el:Date.now()-g.at, ans:g.ans.map(x=>({i:at(x.pid), ok:x.ok?1:0, ms:x.ms})).filter(x=>x.i>=0)};
+    if (g.ph!=='ready') o.q.t=q.t;
+    if (g.ph==='done') Object.assign(o.q,{a:q.a, steps:q.steps, win:g.win==null?-1:at(g.win)});
+  }
+  return o;
+}
+const joinUrl = () => location.origin+location.pathname+'?room='+S.room+brokerQ();
+const netText = () => NET.cf ? (NET.up?'Connected to the Who What game server.':'Connecting to the game server…') : NET.up ? `Connected to ${NET.up} of ${BROKERS.length} relay servers.` : 'Connecting to the relay servers…';
+function netBits(){ if (S && !PHONE){ const e=$('#nets'); if (e) e.textContent=netText(); document.querySelectorAll('[data-pn]').forEach(x=>{ const p=S.players[+x.dataset.pn]; if (p) x.textContent=seatText(p); }); } }
+const seatText = p => p.me ? 'This screen' : online(p) ? 'Joined' : 'Left';
+
+/* ---------- network: a player's side ---------- */
+const PH={room:'', st:null, at:0, me:-1, dev:'', up:0, r:null, hostOn:null, asked:0, edit:false};
+const hostQuiet = () => !PH.st || (PH.r && PH.r.cf ? PH.hostOn===false : Date.now()-PH.at>25000);
+function hi(need,name){ if (PH.r) PH.r.pub('in',{t:'hi', dev:PH.dev, team:-1, need:need?1:0, ...(name?{name}:{})}); }
+function phoneBoot(){
+  document.body.classList.add('phone'); document.title='Math Battle player';
+  const r=cleanCode(QS.get('room'));
+  if (r.length===4){ if (otherGame(r,GAME)) return; PH.room=r; }
+  render();
+  Promise.all([DET,pickDev().then(id=>{ PH.dev=id; })]).then(()=>{ if (PH.room) phoneJoin(); });
+  setInterval(()=>{ if (PH.r && !PH.r.cf) hi(hostQuiet()); render(); },15000);
+  document.addEventListener('visibilitychange',()=>{ if (document.visibilityState==='visible' && hostQuiet()) hi(true); });
+}
+function phoneJoin(){
+  const got=(topic,m)=>{
+    if (topic==='sys'){ if (m.t==='host'){ PH.hostOn=!!m.on; render(); } return; }
+    if (topic!=='host') return;
+    const st=readState(m); if (!st || (PH.st && st.ts<=PH.st.ts)) return;
+    const tag=seatTag(PH.dev), k=st.players.findIndex(p=>p.d===tag);
+    if (k>=0 && PH.me<0) PH.asked=0;
+    PH.st=st; PH.at=Date.now(); PH.me=k; if (k<0) PH.edit=false;
+    render();
+  };
+  const up=n=>{ PH.up=n; if (n) hi(CF || hostQuiet()); render(); };       // the room server forgets the last state while a quiet room sleeps
+  PH.r=CF ? cfRelay(PH.room,'player',got,up,{dev:()=>PH.dev}) : relay(PH.room,['host'],got,up);
+}
+// Anyone with the room code can publish to a public relay, so a player's page rebuilds the state field by field.
+function readState(m){
+  try {
+    if (!m || m.t!=='state' || m.g!==GAME || !Number.isFinite(m.ts) || !Array.isArray(m.players) || !['home','lobby','play','final'].includes(m.v)) return null;
+    const N=(x,lo,hi)=>Math.min(hi,Math.max(lo,Math.floor(Number(x))||0)), T=(x,len)=>String(x==null?'':x).slice(0,len), s=m.set||{};
+    const st={ts:m.ts, v:m.v, full:!!m.full, set:{n:N(s.n,1,50), level:Object.hasOwn(LEVELS,s.level)?s.level:'easy', secs:N(s.secs,5,120)},
+      players:m.players.slice(0,MAXP).map(p=>({n:T(p.n,18), c:safeC(p.c), s:N(p.s,0,99), b:p.b==null?null:N(p.b,0,120000), d:T(p.d,12)}))};
+    if (st.v==='play'){
+      const q=m.q||{}, np=st.players.length;
+      if (!['ready','open','done'].includes(q.ph)) return null;
+      st.q={k:T(q.k,12), i:N(q.i,0,49), N:N(q.N,1,50), ph:q.ph, hold:!!q.hold, el:N(q.el,0,600000), t:T(q.t,40), a:N(q.a,0,9999), win:Number.isInteger(q.win)&&q.win>=0&&q.win<np?q.win:-1,
+        ans:(Array.isArray(q.ans)?q.ans:[]).slice(0,MAXP).filter(x=>x&&Number.isInteger(x.i)&&x.i>=0&&x.i<np).map(x=>({i:x.i, ok:x.ok?1:0, ms:N(x.ms,0,120000)})),
+        steps:(Array.isArray(q.steps)?q.steps:[]).slice(0,6).map(x=>({r:T(x&&x.r,12), t:T(x&&x.t,40)}))};
+    }
+    return st;
+  } catch(e){ return null; }
+}
+
+/* ---------- typing an answer: the same on the host's screen and on players' screens ---------- */
+const IN={k:'', v:'', sent:0, t0:0};
+let V=null;                               // what's on screen: {st, at, me}
+function newKey(st,at){                   // a sum just appeared on this screen, so its clock starts now
+  const q=st.q; if (!q || q.ph!=='open') return;
+  if (IN.k===q.k){ if (at-q.el<IN.t0-1000) IN.t0=at-q.el; return; }                    // joined on an old copy of the state, and now the real one is here
+  let t0=q.el<LAG_MS ? at : at-q.el;
+  try { const o=JSON.parse(sessionStorage.getItem('wwm-t0')||'null'); if (o && o.k===q.k) t0=Math.min(t0,o.t0); sessionStorage.setItem('wwm-t0',JSON.stringify({k:q.k,t0})); } catch(e){}   // a reload doesn't restart it
+  Object.assign(IN,{k:q.k, v:'', sent:0, t0});
+}
+const myAns = () => V && V.st.q && V.st.q.ans.find(x=>x.i===V.me);
+const canType = () => !!(V && V.st.q && V.st.q.ph==='open' && V.me>=0 && !IN.sent && !myAns() && Date.now()-IN.t0<V.st.set.secs*1000);
+function press(d){
+  if (!canType()) return;
+  if (d==='go'){ send(); return; }
+  IN.v = d==='del' ? IN.v.slice(0,-1) : IN.v.length<4 ? (IN.v==='0'?'':IN.v)+d : IN.v;
+  const b=$('.pad .box'); if (b){ b.textContent=IN.v||'?'; b.classList.toggle('none',!IN.v); }
+}
+function send(){
+  if (!IN.v) return;
+  const a=Number(IN.v), ms=Date.now()-IN.t0, k=IN.k; IN.sent=Date.now();
+  if (!PHONE){ answer(S.players[V.me],a,ms,k); return; }
+  const go=()=>PH.r && PH.r.pub('in',{t:'ans', dev:PH.dev, k, a, ms});
+  go(); try { if (navigator.vibrate) navigator.vibrate(30); } catch(e){}
+  for (const w of [1200,3000]) setTimeout(()=>{ if (IN.k===k && V.st.q && V.st.q.k===k && V.st.q.ph==='open' && !myAns()) go(); },w);   // a lost message gets another try; the host only counts the first
+  render();
+}
+
+/* ---------- views ---------- */
+const secs = ms => (ms/1000).toFixed(1)+' s';
+const plural = (n,w) => `${n} ${w}${n===1?'':'s'}`;
+const seg = (key,vals,label) => `<div><span class="lab">${label}</span><div class="seg" role="group" aria-label="${label}">${vals.map(([v,t])=>`<button class="segb" data-a="set" data-k="${key}" data-v="${v}" aria-pressed="${String(S.set[key])===String(v)}">${t}</button>`).join('')}</div></div>`;
+const RULES = ['Everyone gets the same sum at the same moment.','Type the answer. The fastest correct one wins the point.','One try per sum: a wrong answer means you sit that one out.','Remember BODMAS: Brackets, Orders (squares), Divide and Multiply, then Add and Subtract.'];
+const rules = () => `<ul class="how">${RULES.map(r=>`<li>${r}</li>`).join('')}</ul>`;
+function placed(st){ const L=st.players.map((p,i)=>({...p,i})).sort((a,b)=>b.s-a.s || a.i-b.i); L.forEach((p,k)=>{ p.r = k && L[k-1].s===p.s ? L[k-1].r : k+1; }); return L; }
+const ranking = (st,me,full) => `<ol class="rank${full?' full':''}">${placed(st).map(p=>`<li class="${p.i===me?'me':''}" style="--tc:${p.c}"><b>${p.r}</b><i></i><span>${esc(p.n)}</span>${full?`<small>${p.b==null?'No right answers':'Fastest '+secs(p.b)}</small>`:''}<em>${p.s}</em></li>`).join('')}</ol>`;
+
+function homeView(){
+  return `<div class="wrap"><section class="hero"><span class="hs">8 + 3 × 2 = <i>?</i></span><h1>Math Battle</h1>
+    <p>Quick BODMAS sums. Everyone sees the same one, and the fastest correct answer wins the point.</p>
+    ${X.join?`<form class="jf" id="jf"><label for="jc">Room code from the host</label><input id="jc" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn big dark" type="submit">Join</button><button class="btn big" type="button" data-a="unjoin">Cancel</button></form>`:`<div class="ctrl">${btn('lobby','Host','dark big')}${btn('join','Join','big')}</div>`}</section>
+    <section class="panel"><h2>How it works</h2>${rules()}</section></div>`;
+}
+function lobbyView(){
+  const url=joinUrl(), P=S.players, me=meSeat();
+  return `<div class="wrap"><div class="two"><section class="panel"><h2>Invite players</h2>
+    ${HOSTED?`<div class="join"><div class="qr">${qrSvg(url)}</div><div class="jt"><span class="lab">Scan this, or open the site and enter</span><p class="code">${esc(S.room)}</p><p class="url">${esc(url.replace(/^https?:\/\//,''))}</p><p class="note" id="nets">${netText()}</p></div></div><div class="ctrl" style="justify-content:flex-start;margin-top:14px">${btn('copy','Copy invite link','yel')}</div>`
+      :'<p class="note">Players can join from their phones once this page is on its own website. Here you can play on this screen.</p>'}</section>
+    <section class="panel"><h2>Players</h2>${P.length?`<ul class="plist">${P.map((p,i)=>`<li style="--tc:${p.color}"><span class="dot"></span><span class="nm">${esc(p.name)}</span><small data-pn="${i}">${seatText(p)}</small><button class="dropp" data-a="drop" data-i="${i}" aria-label="Remove ${esc(p.name)}">×</button></li>`).join('')}</ul>`:'<p class="note">Nobody yet. Players appear here as they join.</p>'}
+    ${me<0 && P.length<MAXP?`<form class="addme" id="addme"><label class="f">Playing too? Your name<input id="mine" maxlength="18" autocomplete="off" spellcheck="false" value="${esc(X.name)}"></label><button class="btn" type="submit">Play on this screen</button></form>`:''}</section></div>
+    <section class="panel"><div class="gh"><h2>Game</h2>${P.length?btn('start','Start the game','red big','Space'):'<span class="note">You need at least one player to start.</span><button class="btn red big" disabled>Start the game</button>'}</div><div class="opt">${seg('n',COUNTS.map(n=>[n,n]),'Sums')}${seg('level',Object.entries(LEVELS),'Level')}${seg('secs',CLOCKS.map(n=>[n,n+' s']),'Time for each sum')}</div>
+    <p class="note">${S.set.level==='tricky'?'Tricky: three operations, or a square, such as 5² + 3 × 4.':'Easy: two operations, such as 8 + 3 × 2.'}</p></section></div>`;
+}
+const clock = () => '<div class="clk" id="clk"><b></b></div>';
+const head = st => `<div class="qh"><span class="rn">Sum ${st.q.i+1} of ${st.q.N}</span><span class="tag">${LEVELS[st.set.level]}</span>${st.q.ph==='open'?clock():''}</div>`;
+function said(st){
+  const q=st.q;
+  return `<ul class="said" aria-label="Who has answered">${st.players.map((p,i)=>{ const a=q.ans.find(x=>x.i===i); return `<li class="${!a?'':a.ok?(q.ph==='done'?'ok':'in'):'no'}" style="--tc:${p.c}"><i>${!a?'':a.ok?'✓':'×'}</i><span>${esc(p.n)}</span>${a&&q.ph==='done'?`<b>${secs(a.ms)}</b>`:''}</li>`; }).join('')}</ul>`;
+}
+function verdict(st,me){
+  const q=st.q, a=q.ans.find(x=>x.i===me); if (me<0 || q.ph==='ready') return '';
+  const say=(c,t)=>`<p class="verd ${c}" role="status">${t}</p>`;
+  if (q.ph==='open') return a ? (a.ok ? say('','Correct! Checking who was fastest…') : say('no','Not this time. You sit this sum out.')) : IN.sent && IN.k===q.k ? say('','Answer sent…') : '';
+  if (q.win===me) return say('ok',`You were fastest! ${secs(a.ms)}. +1 point`);
+  if (a && a.ok) return say('',`Right in ${secs(a.ms)}, but ${esc(st.players[q.win].n)} was faster.`);
+  return a ? say('no','Wrong answer this time.') : say('','No answer from you this time.');
+}
+function pad(){
+  const off=canType()?'':' disabled', k=(d,t,c='',l='')=>`<button class="${c}" data-d="${d}"${l?` aria-label="${l}"`:''}${off}>${t}</button>`;
+  return `<div class="pad"><div class="box${IN.v?'':' none'}" aria-live="polite" aria-label="Your answer">${IN.v||'?'}</div>${[1,2,3,4,5,6,7,8,9].map(d=>k(d,d)).join('')}${k('del','⌫','del','Delete')}${k(0,0)}${k('go','Go','go','Send answer')}</div>`;
+}
+function resultBits(st){
+  const q=st.q, w=q.win>=0?st.players[q.win]:null, a=w&&q.ans.find(x=>x.i===q.win);
+  return `<div class="res2"><div>${burst(w?w.n:'No winner',w?w.c:'#9b96ad')}<p class="wt">${w?`Fastest, in ${secs(a?a.ms:0)}`:q.ans.length?'Nobody got it right':'Nobody answered in time'}</p></div>
+    <ol class="why" aria-label="How to work it out"><li><span>Sum</span>${esc(q.t)}</li>${q.steps.map(s=>`<li><span>${esc(s.r)}</span>${esc(s.t)}</li>`).join('')}</ol></div>`;
+}
+const nextLine = '<p class="nxt" id="nxt"></p>';
+function sumBits(st){
+  const q=st.q;
+  if (q.ph==='ready') return `<div class="sumw"><p class="sum" role="status">${q.hold?'Paused':'Get ready <span class="big3" id="cnt"></span>'}</p></div>`;
+  return q.ph==='open' ? `<div class="sumw"><p class="sum" style="--n:${q.t.length+4}">${esc(q.t)} = ?</p></div>` : resultBits(st);
+}
+function playView(st,me){                 // the host's screen
+  const q=st.q, last=q.i+1===q.N;
+  const ctl = q.ph==='open' ? btn('skip','Skip this sum') : q.hold ? btn('next',q.ph==='ready'?'Continue':last?'Final scores':'Next sum','red big','Space') : q.ph==='done' ? btn('next',last?'Final scores':'Next sum','red big','Space')+btn('hold','Pause') : '';
+  return `<div class="wrap"><div class="game"><div class="wrap" style="width:100%"><section class="panel">${head(st)}${sumBits(st)}${said(st)}${q.ph==='done'?nextLine:''}</section>
+    ${verdict(st,me)}<div class="ctrl">${ctl}${btn('end','End game','ghost')}</div></div>
+    <div class="wrap" style="width:100%">${me>=0 && q.ph==='open' && !q.ans.some(x=>x.i===me)?pad():''}<section class="panel"><h3>Scores</h3>${ranking(st,me)}${HOSTED?`<p class="note">Room code <b>${esc(S.room)}</b>. Anyone can still join.</p>`:''}</section></div></div></div>`;
+}
+function finalBits(st,me){
+  const L=placed(st), top=L.filter(p=>p.r===1 && p.s>0), names=top.map(p=>esc(p.n));
+  const title=!top.length ? 'No points this time' : top.length===1 ? (top[0].i===me?'You win!':`${names[0]} wins!`) : `It’s a tie: ${names.slice(0,-1).join(', ')} and ${names[names.length-1]}`;
+  return `<section class="panel win">${top.length?burst(plural(top[0].s,'point'),top[0].c):''}<div><span class="rn">Final scores</span><h1>${title}</h1></div></section><section class="panel">${ranking(st,me,true)}</section>`;
+}
+function phoneView(){
+  const st=PH.st, me=PH.me, net=!PH.up?'Connecting…':hostQuiet()?'Waiting for the host…':'Connected', p=st&&me>=0?st.players[me]:null;
+  const top=`<div class="phd" style="--tc:${p?p.c:'#ffd60a'}"><b>${p?esc(p.n):'Math Battle'}</b>${p?`<span class="ps">${p.s}<small>${p.s===1?'point':'points'}</small></span><button data-p="edit">Name</button>`:PH.room?`<span>Room ${esc(PH.room)}</span>`:''}</div>`;
+  const wrap=b=>`<div class="pw">${top}${b}</div>`, lost='<p class="plost" id="plost" role="status" hidden></p>';
+  if (!PH.room) return wrap(`<form class="pbody" id="roomf"><h2>Join the game</h2><div class="pcard"><p>Type the 4-letter room code from the host’s screen.</p></div><div class="pjoin"><input id="proom" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code"><button class="btn red big" type="submit">Join</button></div></form>`);
+  if (!st) return wrap(`<div class="pbody"><div class="pcard"><h2>Room ${esc(PH.room)}</h2><p class="big">${net}</p><p class="note">Keep this page open. It joins as soon as the host is on.</p></div></div>`);
+  if (!p || PH.edit){
+    let old=p?p.n:''; if (!p) try { old=localStorage.getItem('mtn-name')||''; } catch(e){}
+    const note=PH.asked ? (Date.now()-PH.asked<4000?'Joining…':st.full?'This game is full. Ask the host to free a spot.':'No answer from the host yet. Try Join again.') : st.full && !p ? `This game is full, with ${MAXP} players.` : p ? 'Everyone in the game sees this name.' : 'Everyone plays for themselves. The fastest correct answer wins each sum.';
+    return wrap(`<form class="pbody" id="namef"><h2>${p?'Change your name':'What’s your name?'}</h2><div class="pjoin"><input id="pname" maxlength="18" autocomplete="off" spellcheck="false" aria-label="Your name" value="${esc(clean(old))}"><button class="btn red big" type="submit">${p?'Save':'Join the game'}</button>${p?'<button class="btn" type="button" data-p="keep">Cancel</button>':''}</div><div class="pcard"><p id="pnote">${note}</p></div><p class="pnet">${net}</p></form>`);
+  }
+  if (st.v==='play'){
+    const q=st.q;
+    return wrap(`<div class="pbody">${lost}<section class="panel">${head(st)}${sumBits(st)}</section>${verdict(st,me)}${q.ph==='open' && !q.ans.some(x=>x.i===me)?pad():''}${q.ph==='open'?'':`<section class="panel"><h3>Scores</h3>${ranking(st,me)}${q.ph==='done'?nextLine:''}</section>`}</div>`);
+  }
+  if (st.v==='final') return wrap(`<div class="pbody">${lost}${finalBits(st,me)}<p class="pnet">The host can start another game.</p></div>`);
+  return wrap(`<div class="pbody">${lost}<section class="panel"><span class="rn">You’re in</span><h2>Waiting for the host to start</h2>${rules()}</section><section class="panel"><h3>Players</h3><p class="big">${st.players.map((x,i)=>i===me?`${esc(x.n)} (you)`:esc(x.n)).join(', ')}</p></section></div>`);
+}
+
+/* ---------- drawing ---------- */
+const X={join:false, name:''};
+let sig='', phase='';
+function render(){
+  const el=$('#stage');
+  if (PHONE){
+    const st=PH.st; V=st?{st,at:PH.at,me:PH.me}:null; if (st) newKey(st,PH.at);
+    const html=phoneView(); if (html===sig) return;                       // nothing new, so don't disturb taps or typing
+    const next=document.createElement('template'); next.innerHTML=html;
+    const f=el.querySelector('form'), g=next.content.querySelector('form'), title=x=>x.querySelector('h2').textContent;
+    sig=html;
+    if (f && g && title(f)===title(g)) for (const s of ['#pnote','.pnet']){ const a=f.querySelector(s), b=g.querySelector(s); if (a && b) a.textContent=b.textContent; }   // the same form: keep what's typed
+    else el.replaceChildren(next.content);
+  } else {
+    const st=gameState(), me=meSeat(); V={st,at:Date.now(),me}; newKey(st,V.at);
+    $('#b-snd').textContent=muted?'Sound off':'Sound on';
+    el.innerHTML = S.view==='play' ? playView(st,me) : S.view==='final' ? `<div class="wrap">${finalBits(st,me)}<div class="ctrl">${btn('start','Play again','red big','Space')}${btn('lobby','Change players or settings')}</div></div>` : S.view==='lobby' ? lobbyView() : homeView();
+  }
+  const now=V ? V.st.v+(V.st.q?V.st.q.k+V.st.q.ph:'') : ''; if (now!==phase){ phase=now; el.scrollTop=0; }
+  paint();
+}
+function renderKeep(){                    // redraw without disturbing the box the host is typing in
+  const f=document.activeElement, id=f && f.tagName==='INPUT' && f.id, v=id && f.value, at=id && f.selectionStart; render();
+  const el=id && document.getElementById(id); if (el){ el.value=v; el.focus(); try { el.setSelectionRange(at,at); } catch(e){} }
+}
+let lastTick=0;
+function paint(){                         // clocks and countdowns
+  if (PHONE){ const w=$('#plost'); if (w){ const msg=!PH.up?'Connection lost. Reconnecting…':hostQuiet()?'Can’t reach the host. The game carries on when they’re back.':''; if (w.textContent!==msg) w.textContent=msg; w.hidden=!msg; } }
+  const st=V && V.st, q=st && st.q; if (!q) return;
+  const el=q.hold ? q.el : q.el+Date.now()-V.at;
+  if (q.ph==='open'){
+    const all=st.set.secs*1000, left=Math.max(0, all-(Date.now()-IN.t0)), c=$('#clk'); if (!c) return;
+    c.style.setProperty('--p',(left/all).toFixed(4)); const s=Math.ceil(left/1000); c.firstElementChild.textContent=s; c.classList.toggle('low',s<=3);
+    if (!PHONE && s<=3 && s>0 && s!==lastTick) SFX.tick(); lastTick=s;
+    if (!left && !document.querySelector('.pad button[disabled]')) document.querySelectorAll('.pad button').forEach(b=>{ b.disabled=true; });
+  }
+  const c=$('#cnt'); if (c && q.ph==='ready'){ const s=Math.max(1,Math.ceil((READY_MS-el)/1000)); if (c.textContent!==String(s)){ c.textContent=s; if (!PHONE) SFX.tick(); } }
+  const n=$('#nxt'); if (n && q.ph==='done'){ const s=Math.max(1,Math.ceil((SHOW_MS-el)/1000)), w=q.i+1===q.N?'Final scores':'Next sum', t=q.hold?(PHONE?'Paused by the host':'Paused'):`${w} in ${s}`; if (n.textContent!==t) n.textContent=t; }
+}
+setInterval(paint,100);
+
+/* ---------- actions ---------- */
+const A={
+  home:()=>{ if (S.view==='play'){ A.end(); return; } X.join=false; change(()=>{ S.view='home'; }); },
+  lobby:()=>{ X.join=false; if (S.view!=='play') change(()=>{ S.view='lobby'; }); netStart(); },
+  join:()=>{ if (!HOSTED){ toast('Joining from another device works once this page is on its own website'); return; } X.join=true; render(); $('#jc').focus(); },
+  unjoin:()=>{ X.join=false; render(); },
+  set:d=>{ const ok={n:COUNTS.includes(+d.v), secs:CLOCKS.includes(+d.v), level:!!LEVELS[d.v]}[d.k]; if (ok) change(()=>{ S.set[d.k]=d.k==='level'?d.v:+d.v; }); },
+  drop:d=>{ if (S.players[+d.i]) change(()=>{ S.players.splice(+d.i,1); }); },
+  copy:async()=>{ try { await navigator.clipboard.writeText(joinUrl()); toast('Invite link copied'); } catch(e){ toast('Copy didn’t work here. Share the room code instead: '+S.room); } },
+  start:begin, next:nextSum, skip:closeSum,
+  hold:()=>change(()=>{ S.g.hold=true; }),
+  end:()=>ask('End this game?','The scores so far become the final scores.','End game',finish),
+  mute:()=>{ muted=!muted; render(); }, fs:fullScreen,
+  ok:()=>{ const f=pending; pending=null; closeModal(); if (f) f(); }, closem:()=>{ pending=null; closeModal(); }
+};
+document.addEventListener('pointerdown',e=>{ const b=e.target.closest('[data-d]'); if (b && !b.disabled && e.button===0){ e.preventDefault(); unlockAudio(); press(b.dataset.d); } });   // on the way down, because speed counts
+document.addEventListener('click',e=>{
+  unlockAudio();
+  const d=e.target.closest('[data-d]'); if (d){ if (!d.disabled && e.detail===0) press(d.dataset.d); return; }
+  const p=e.target.closest('[data-p]'); if (PHONE){ if (p){ PH.edit=p.dataset.p==='edit'; render(); if (PH.edit) $('#pname').select(); } return; }
+  const b=e.target.closest('[data-a]'); if (b && !b.disabled && S && A[b.dataset.a]) A[b.dataset.a](b.dataset);
+});
+document.addEventListener('keydown',e=>{
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input')) return;
+  if (!$('#modal').hidden){ if (e.key==='Escape') A.closem(); return; }
+  if ((e.key===' ' || e.key==='Enter') && e.target.closest('button,a') && e.target.matches(':focus-visible')) return;   // a button picked with Tab does its own thing
+  unlockAudio();
+  const d=/^\d$/.test(e.key) ? e.key : e.key==='Backspace' ? 'del' : e.key==='Enter' ? 'go' : '';
+  if (d && canType()){ e.preventDefault(); if (!e.repeat || d==='del') press(d); return; }
+  if (!PHONE && S && e.key===' ' && !e.repeat){ e.preventDefault(); if (S.view==='play'){ if (S.g.ph!=='open') nextSum(); } else if (S.view==='lobby' || S.view==='final') begin(); }
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault(); const id=e.target.id;
+  if (id==='jf' || id==='roomf'){
+    const r=cleanCode($(id==='jf'?'#jc':'#proom').value); if (r.length!==4){ toast('Room codes have 4 letters'); return; }
+    location.href='../'+roomPath(r); return;
+  }
+  const n=clean($(id==='addme'?'#mine':'#pname').value); if (!n){ toast('Type your name first'); return; }
+  try { localStorage.setItem('mtn-name',n); } catch(err){}
+  if (id==='addme'){ change(()=>{ addPlayer(n,{me:true}); }); return; }
+  PH.asked=Date.now(); PH.edit=false; hi(true,n); document.activeElement.blur(); render(); setTimeout(render,4100);
+});
+
+/* ---------- boot ---------- */
+const DET=detectCF().then(v=>{ CF=v; });
+if (PHONE) phoneBoot();
+else {
+  S=load()||fresh(); if (gameOf(S.room)!==GAME) S.room=newRoom(GAME);
+  try { X.name=clean(localStorage.getItem('mtn-name')||''); } catch(e){}
+  save(); render(); DET.then(netStart);
+}
+}
+</script>
+</body>
+</html>

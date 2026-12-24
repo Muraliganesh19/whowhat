@@ -1,0 +1,18 @@
+// Cloudflare config for Who What: the files in ./site are served as static assets (free and unlimited),
+// and /api/room/<CODE>/ws reaches one Durable Object per game room.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "who-what",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./site",
+    "binding": "ASSETS"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
+  },
+  // The Workers Free plan only supports SQLite-backed Durable Objects.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "observability": { "enabled": true }
+}
