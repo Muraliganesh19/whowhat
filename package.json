@@ -1,0 +1,18 @@
+{
+  "name": "who-what",
+  "private": true,
+  "description": "Who What party games: static site, Cloudflare room server, local tools and browser tests",
+  "scripts": {
+    "dev": "node dev/dev.js",
+    "test": "node dev/run-tests.js",
+    "test:cf": "node dev/run-tests.js --cf",
+    "cf:dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "aedes": "0.51.3",
+    "playwright": "1.63.0",
+    "websocket-stream": "5.5.2",
+    "wrangler": "4.177.0"
+  }
+}
