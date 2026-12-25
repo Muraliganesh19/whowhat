@@ -1,13 +1,18 @@
 {
   "name": "who-what",
   "private": true,
-  "description": "Who What party games: static site, Cloudflare room server, local tools and browser tests",
+  "description": "Who What party games: static site, Cloudflare room server, same-Wi-Fi server, local tools and browser tests",
   "scripts": {
+    "lan": "node lan/start.mjs",
     "dev": "node dev/dev.js",
     "test": "node dev/run-tests.js",
     "test:cf": "node dev/run-tests.js --cf",
+    "test:lan": "node dev/run-tests.js --lan",
     "cf:dev": "wrangler dev",
     "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "ws": "8.23.1"
   },
   "devDependencies": {
     "aedes": "0.51.3",

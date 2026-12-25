@@ -1,5 +1,5 @@
-# Every push and pull request plays full games in a headless browser, against both the public-relay setup
-# and local Cloudflare. Pushes to main then deploy to Cloudflare, but only if every test passed.
+# Every push and pull request plays full games in a headless browser, against the public-relay setup, local Cloudflare
+# and the same-Wi-Fi server. Pushes to main then deploy to Cloudflare, but only if every test passed.
 name: Test and deploy
 
 on:
@@ -12,6 +12,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ["test", "test:cf", "test:lan"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,10 +24,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: Games over the public-relay setup
-        run: npm test
-      - name: Games over local Cloudflare (room server)
-        run: npm run test:cf
+      - name: Play the games (npm run ${{ matrix.suite }})
+        run: npm run ${{ matrix.suite }}
         env:
           WRANGLER_SEND_METRICS: "false"
 

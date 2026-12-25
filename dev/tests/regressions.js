@@ -47,7 +47,7 @@ module.exports = {
     }
     await U.jump(host, 'r4'); await host.keyboard.press('ArrowRight'); await U.sleep(200); await host.keyboard.press('ArrowRight');
     for (const q of phones) U.assert(await U.until(async () => (await q.textContent('.pill')).includes('Bid 1')), 'phones show Bid 1');
-    await Promise.all(phones.map(q => q.evaluate(() => document.querySelector('.pill').click()))); await U.sleep(500);
+    await Promise.all(phones.map(q => q.evaluate(() => document.querySelector('.pill').click()))); await U.until(async () => (await U.state(host)).au.bids.length, 60, 100); await U.sleep(500);
     const card = await host.evaluate(() => document.querySelector('.chip').getBoundingClientRect().height);
     U.assert(card < 130, `score cards stay compact, got ${Math.round(card)}px`);          // a demo-slide style once leaked into them
     const bids = (await U.state(host)).au.bids;

@@ -38,9 +38,10 @@ module.exports = {
     r = await q('r1'); U.assert(r.ph === 'done' && r.win === null && r.locked.length === 3, 'with one choice left the question ends, so nobody gets it for free');
 
     await U.jump(p, 'r2', { a: 20 }); for (let i = 0; i < 2; i++) await p.keyboard.press('ArrowRight');
-    await p.keyboard.press('m'); U.assert(await p.locator('.opt').count() === 6, 'six choices in round 2');
-    await p.click(`.opt >> nth=${await U.choice(p, 'Doctor Strange')}`); await U.sleep(600);      // too soon after the buzz: a double click must not answer
-    U.assert((await q('r2')).ph === 'buzz', 'a click right after the buzz is ignored');
+    await p.evaluate(() => {       // a double click on a buzzer must not answer as well. In one go, so that a slow computer can't come between
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true })); [...document.querySelectorAll('.opt')].find(b => b.textContent.includes('Doctor Strange')).click();
+    });
+    U.assert(await p.locator('.opt').count() === 6 && (await q('r2')).ph === 'buzz', 'six choices in round 2, and a click right after the buzz is ignored'); await U.sleep(600);
     await p.click(`.opt >> nth=${await U.choice(p, 'Doctor Strange')}`);
     U.assert(await pts('r2') === '0,0,0,5' && (await q('r2')).ph === 'done', 'right on the first clue is worth 5: ' + await pts('r2'));
     const phone = await U.newPage(browser, { ...devices['iPhone 13'] }, errs, 'phone');

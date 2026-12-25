@@ -1,17 +1,23 @@
 # Who What
 
-A comic-book styled site of party games for game night. The home page is a grid of game cards. Each game lives in its own folder as plain web pages, with no build step. On Cloudflare, a small Worker adds one private room server per game. Anywhere else, the games fall back to free public relays.
+A comic-book styled site of party games for game night. The home page is a grid of game cards. Each game lives in its own folder as plain web pages, with no build step. On Cloudflare, a small Worker adds one private room server per game. For people on one Wi-Fi, a small server on your own computer does the same (`npm run lan`). Anywhere else, the games fall back to free public relays.
 
 **Games**
-- **Trivia Night** (playable): four rounds of team trivia with buzzers, then a mystery-card hero auction and a squad reveal. Nobody has to host: the app checks answers, keeps score and moves the game on.
-  - Online mode: everyone plays on their own phone or laptop, anywhere.
-  - Local mode: one big shared screen, with teams buzzing by phone, keyboard or tap.
+- **Trivia Night** (playable): four rounds of trivia with buzzers, then a mystery-card hero auction and a squad reveal.
   - Solo or teams: 2 to 4 teams, or solo with 2 to 6 players, where each player is their own team.
   - Genres: Marvel is playable. DC, Bollywood, Anime and Sitcoms are "Coming soon" placeholders.
-- **Math Battle** (playable): everyone gets the same BODMAS sum, and the fastest correct answer wins the point. 1 to 12 players, each on their own phone or laptop, and the host can play too.
-- **Coming soon** (placeholder cards only): Emoji Charades, Sketch Panic, Fact or Fake, Map Dash, Hum It, and Hero Auction as a standalone game.
+- **Math Battle** (playable): everyone gets the same BODMAS sum, and the fastest correct answer wins the point. 1 to 12 players, or up to 6 around one screen.
+- **Fact or Fake** (playable): everyone sees the same claim and picks Fact or Fake. The simple, fun ones are worth 1 point. The hard ones come from the Scientist, the Expert, the Critic, the Historian and the Explorer, and are worth 2. 1 to 12 players, or up to 6 around one screen.
+- **Coming soon** (placeholder cards only): Emoji Charades, Sketch Panic, Map Dash, Hum It, and Hero Auction as a standalone game.
 
-Status as of December 2026: Trivia Night (in both modes) and Math Battle work end to end, tested two ways: against local Cloudflare running the real room server, and against local stand-in relays (see [Tests](#tests)). The Cloudflare setup is written and tested locally but not yet deployed: that needs a Cloudflare account and a GitHub repo (see [Deploying](#deploying)).
+**Every game can be played three ways**
+- **Online:** everyone on their own phone or laptop, from anywhere.
+- **Local, own devices:** the same, for people on one Wi-Fi. With `npm run lan` it doesn't even need the internet.
+- **Local, one screen:** everyone around one shared screen.
+
+Nobody has to host: the app runs the game, checks the answers and keeps score.
+
+Status as of December 2026: every playable game works end to end in all three ways, tested against local Cloudflare running the real room server, against the same-Wi-Fi server, and against local stand-in relays (see [Tests](#tests)). The Cloudflare setup is written and tested locally but not yet deployed: that needs a Cloudflare account and a GitHub repo (see [Deploying](#deploying)).
 
 ---
 
@@ -19,9 +25,13 @@ Status as of December 2026: Trivia Night (in both modes) and Math Battle work en
 
 - [Quick start](#quick-start)
 - [Project layout](#project-layout)
+- [How every game goes](#how-every-game-goes)
+- [Playing on the same Wi-Fi](#playing-on-the-same-wi-fi)
 - [The platform page and adding a game](#the-platform-page-and-adding-a-game)
 - [Trivia Night: how it plays](#trivia-night-how-it-plays)
+- [The quick games](#the-quick-games)
 - [Math Battle](#math-battle)
+- [Fact or Fake](#fact-or-fake)
 - [How the code is organized](#how-the-code-is-organized)
 - [State](#state)
 - [Networking: phones and online play](#networking-phones-and-online-play)
@@ -50,7 +60,13 @@ npm install
 npx playwright install chromium
 ```
 
-Then pick how to run it:
+Then pick how to run it. To play with people on your Wi-Fi:
+
+```bash
+npm run lan
+```
+
+It prints the address to open on this computer, http://localhost:4263, and the one for everyone else's phone. See [Playing on the same Wi-Fi](#playing-on-the-same-wi-fi). To work on the site:
 
 ```bash
 npm run cf:dev
@@ -74,7 +90,11 @@ npm test
 npm run test:cf
 ```
 
-`npm test` plays them over the local relays, and `npm run test:cf` over local Cloudflare.
+```bash
+npm run test:lan
+```
+
+`npm test` plays them over the local relays, `npm run test:cf` over local Cloudflare, and `npm run test:lan` over the same-Wi-Fi server.
 
 There is no build step. Edit the files in `site/` or `worker/` and reload.
 
@@ -89,36 +109,122 @@ who-what/
 ├── package.json         npm scripts and dev tools (one npm install covers everything)
 ├── wrangler.jsonc       Cloudflare config: serve ./site, route rooms to the Durable Object
 ├── worker/
-│   └── index.js         the Worker: /api/health and the Room Durable Object
+│   ├── index.js         the Worker: /api/health and the Room Durable Object
+│   └── room.mjs         the rules of a room, used by the Worker and by the same-Wi-Fi server
+├── lan/
+│   ├── start.mjs        npm run lan: starts the server and says what to do next
+│   ├── server.mjs       the same-Wi-Fi server: the pages in site/ and the rooms
+│   └── address.mjs      which of this computer's addresses phones can use
 ├── .github/workflows/
 │   └── ci.yml           tests on every push and pull request, deploy to Cloudflare from main
 ├── netlify.toml         only used if the project is connected to Netlify instead
 ├── site/                everything the website serves
 │   ├── index.html       platform home: logo, room-code box, grid of game cards
-│   ├── shared.css       the look every game shares
-│   ├── shared.js        the code every game shares: helpers, sound, room codes, networking, dialogs
+│   ├── shared.css       the look every game shares, with the welcome screen, the setup poster and the final scores
+│   ├── shared.js        the code every game shares: helpers, sound, room codes, networking, and the screens from the welcome to the final scores
+│   ├── quick.css        the look the quick games share
+│   ├── quick.js         the engine of the quick games: setup, players, clock, rounds, scores and player screens
+│   ├── fonts/           the fonts, so the site doesn't need the internet for them
 │   ├── qrcode.js        QR code generator (qrcode-generator 1.4.4, MIT, vendored)
 │   ├── trivia/
 │   │   └── index.html   Trivia Night: markup, styles and script
-│   └── math/
-│       ├── index.html   Math Battle: markup, styles and script
-│       └── questions.js the sums: patterns, answers and worked steps
+│   ├── math/
+│   │   ├── index.html   Math Battle: markup, styles and script
+│   │   └── questions.js the sums: patterns, answers and worked steps
+│   └── fact/
+│       ├── index.html   Fact or Fake: markup, styles, faces and script
+│       └── questions.js the statements, and how a game picks them
 └── dev/                 local tools, never deployed
     ├── lib.js           static server for site/ + local MQTT relays (aedes)
     ├── dev.js           npm run dev
-    ├── run-tests.js     npm test / npm run test:cf
+    ├── run-tests.js     npm test / npm run test:cf / npm run test:lan
     └── tests/
         ├── util.js
         ├── platform.js
+        ├── flow.js
         ├── autopilot.js
         ├── local-game.js
         ├── online-game.js
         ├── hidden-heroes.js
         ├── solo.js
         ├── math.js
+        ├── math-one-screen.js
+        ├── fact.js
+        ├── fact-one-screen.js
+        ├── wifi.js
         ├── regressions.js
-        └── room-server.js   Cloudflare only
+        ├── room-rules.js    the two room servers only
+        ├── room-server.js   the two room servers only
+        └── lan-server.js    the same-Wi-Fi server only
 ```
+
+---
+
+## How every game goes
+
+Every playable game goes through the same screens, so someone who has played one knows how the next one works:
+
+1. **Who What** (`site/index.html`): pick a game, or join someone's room with its code or link.
+2. **The welcome screen:** the game in moving pictures, next to two tiles.
+   - **Online:** **Start**, or **Join** with a room code.
+   - **Local:** **One screen** or **Own devices**, or **Join** with a room code.
+3. **The setup screen:** a poster of the game with a badge that says which way was picked (**Change** goes back), then inviting players or typing names, settings, and how it plays. The **Start the game** button stays in sight at the bottom and says who has joined. When everyone uses their own device, it waits for the first player.
+4. **The game:** the top bar has **Pause**, and **Invite** with the room code for people who come late. While it's paused, a yellow bar has **Resume** and **End game**.
+5. **The final scores:** who won, then **Play again** with the same players and settings, or **Change players or settings**.
+
+**Leaving never ends a game.** A game always opens on its welcome screen, with **Continue your game** on top when one is in progress. Clicking the game's name or **‹ Who What**, the browser's Back button, reloading and closing the tab only pause it. When everyone is on their own device and the game screen has no connection, the game pauses after 3 seconds, and goes on by itself 3 seconds after the connection is back. **Resume** goes on without it.
+
+**One tab at a time runs a game.** When the same game is opened in a second tab, that tab says so and offers to take over. Otherwise both would send players their own version of it. A first tab where nothing is going on gives way by itself, and a tab that had to wait goes on by itself once the other one is closed.
+
+**Players' pages** say the same things at the same moments in every game: which room they are in (also in the title of the tab), that they are waiting for the start, that the game is paused, that the connection is lost, and that another game may follow. Someone who opens a join link goes straight to typing a name or picking a team. When no game answers to a code, the page says so and asks for it again.
+
+**Three ways to play, two kinds of game.** `S.mode` is `online`, `wifi` (own devices) or `local` (one screen). `own()` is true for the first two, which play the same way: they only differ in what the invite says. So a game needs a way to play on everyone's own device and one around a single screen, and never has to know about Wi-Fi.
+
+**Where it is in the code** (`site/shared.js`)
+
+| | |
+|---|---|
+| `welcome({slides, online, resume, over})` | The welcome screen. `slides` are the moving pictures: `[title, sentence, html]`. They must also make sense standing still, for people who turn motion off, and get smaller with their frame (`.sc`), in a short window and on a phone. In CSS, `cqh` is 1% of its height and `cqw` 1% of its width. |
+| `poster(mode, title, text, art)` | The poster, with the badge and **Change** |
+| `joinBox({room, near, …})`, `openInvite()` | QR code, room code, link and connection, on the setup screen and behind **Invite**. `near` says the players are in the same room, so it shows the short address they can type. |
+| `mePanel()`, `meForm()` | "Are you playing too?", for the person at the game screen |
+| `goBar(who, noun, going, left)`, `freshBar(html)` | The bar with the Start button and the names of who is in. When a game is under way, it has **Continue the game** and **End game** instead. `who` is only the players who are connected right now, and `left` says that others were here before. `freshBar()` puts a new one in its place when somebody comes or goes. |
+| `topBar()`, `pausedBar()`, `askEnd()` | **Pause** and **Invite** in the top bar, the yellow bar, and the question before a game ends |
+| `waitOut(playing, paused, flip)` | Pauses the game while the page has no connection. Call what it returns with every change of the connection. |
+| `winPanel()`, `againBar()` | The final scores: who won, and the two buttons |
+| `playerTitle()`, `roomForm()`, `WAITING`, `HELD`, `LOST`, `AWAY`, `NEXTGAME` | What players' pages say |
+| `takeCharge(game, letGo, idle)` | What the page that runs a game starts with: it finds out how to reach players, and makes sure that no other tab runs the game. `letGo` lets go of the game when another tab takes over, and `idle` says whether nothing is going on in this one |
+| `FLOW` | What the buttons of the welcome and setup screens do. A game adds them to its own actions, and brings `mode` (a way was picked), `home`, `start`, `resume`, `hold` (pause), `end`, `again` and `change`. |
+
+The top bar on a game's page needs the buttons `#b-hold` (Pause), `#b-ph` (Invite) and `#b-snd` (Sound). `--own` and `--dots` in the game's own `<style>` set its color.
+
+`shared.js` also looks after the keyboard on every game's page: a button that was clicked doesn't keep it, so Space and Enter still go to the game, and typing a letter doesn't open Firefox's search bar. Buttons where speed counts (buzz, bid, the number pad) work on `pointerdown`. Their `click` only counts when `onlyClick(e)` says that nothing else came with it, as from the keyboard or an aid for people who can't tap, so no press counts twice. When a press takes its own button off the screen, as Go does, the click that follows is dropped instead of pressing the button that has taken its place. And presses that quickly follow each other at one spot are a row, such as a double tap: all of them were meant for what was there when the first one came. So when a tap brings up a question, such as "Start a new game?", the rest of its row can't answer it. And when a tap closes a dialog, the rest of its row can't press what was under it.
+
+---
+
+## Playing on the same Wi-Fi
+
+**Local → Own devices** is an online game for people in one room: everyone scans the QR code with a phone, or types the short address and the room code. All they need is to be on the same Wi-Fi as the computer that runs the game.
+
+**Start it with `npm run lan`.** That runs one small server on your computer (`lan/server.mjs`) that does everything Cloudflare does for the online version: it serves the pages and runs the rooms. Nothing goes over the internet, so it also works where there is none, like a cabin or a phone's hotspot.
+
+1. In a terminal in the project folder, run `npm run lan`, and leave that window open.
+2. On this computer, open the address it prints, http://localhost:4263. (4263 spells GAME on a phone's number pad. If that port is taken, it uses the next one.)
+3. Pick a game, then **Local**, then **Own devices**. Everyone scans the code.
+
+**What the page has to find out.** A page at `localhost` can't tell phones to open `localhost`, because that would be the phone itself. It needs the computer's address on the Wi-Fi, such as `192.168.1.20`:
+- **The same-Wi-Fi server tells it.** `/api/health` lists this computer's addresses, best guess first. `lan/address.mjs` puts Wi-Fi before a cable, and leaves out the ones that Docker, virtual machines and VPNs make up. Only a page on the same computer gets the list.
+- **VS Code's Live Server and other local servers can't.** If `npm run lan` is also running, the page finds it on port 4263 and uses its rooms and its address. If not, the setup screen asks for the address, checks that something answers there and remembers it. The game then goes through the public relays, so that way does need the internet.
+- **On a real website** there is nothing to find out: the link is the site's own address.
+
+**If a phone can't open the link,** it's usually one of these: the phone is on mobile data or a guest network, a firewall on the computer blocks the port, or a VPN is on. The address under the QR code can be changed with **Link not opening?**
+
+**Good to know**
+- Browsers only allow some things on `https` or `localhost`. On a plain Wi-Fi address, a phone's screen can go to sleep, and copying the link works in an older way. Open the game itself on `localhost`, not on the Wi-Fi address, so the screen that runs it stays awake.
+- Anyone on the Wi-Fi can open the pages in `site/` while it runs, and nothing else on the computer. Other websites that are open in a browser can't get into a room. A device that floods the server is disconnected.
+- A phone that drops off the Wi-Fi notices within about 10 seconds, reconnects by itself and keeps its seat.
+- If the server stops in the middle of a game, the game waits. Start it again and everyone is back in within a few seconds.
+- The pages of the online version can't do this by themselves: a website can't make two phones on one Wi-Fi talk to each other without a server in between.
 
 ---
 
@@ -133,14 +239,15 @@ who-what/
 Each `GAMES` entry is `{id, name, col, blurb, tags, ready, href}`. The card art is an inline SVG in the `ART` map, keyed by `id` and drawn on a 320 × 180 canvas. The first entry is the featured card, which spans two columns and two rows on wider screens. Playable cards (`ready: true`) link to `href`. The others show "Coming soon" and explain that when tapped.
 
 **To add a game**
-1. Create `site/<game>/index.html`. Load `../shared.css`, then `../qrcode.js` and `../shared.js`, and copy the top bar from Math Battle, including the `‹ Who What` link back to `../index.html`.
-2. Add or update its `GAMES` entry. Set `ready: true` and `href: '<game>/index.html'` once it's playable.
-3. Add a test in `dev/tests/` and list it in `dev/run-tests.js`.
-4. If the game has rooms, give it a letter in `ROOM_GAMES` in `site/shared.js` (see below). If its players send a new kind of message, add the type and its fields to `worker/index.js`, which drops everything it doesn't know.
+1. Create `site/<game>/index.html`. Load `../fonts/fonts.css` and `../shared.css`, then `../qrcode.js` and `../shared.js`, and copy the top bar from Math Battle, including the `‹ Who What` link back to `../index.html`.
+2. Give it the same screens as the others: `welcome()`, `poster()` and the rest are in [How every game goes](#how-every-game-goes), and it needs all three ways to play. A game where everyone answers the same questions at the same moment gets all of that by calling `quickGame()` (see [The quick games](#the-quick-games)).
+3. Give it a letter in `ROOM_GAMES` in `site/shared.js` (see below), but not I or O, which codes leave out. If its players send a new kind of message, add the type and its fields to `worker/room.mjs`, which drops everything it doesn't know.
+4. Add or update its `GAMES` entry. Set `ready: true` and `href: '<game>/index.html'` once it's playable.
+5. Add it to `dev/tests/flow.js`, correct the numbers of playable and coming-soon games in `dev/tests/platform.js`, and add a test of its own in `dev/tests/`, listed in `dev/run-tests.js`.
 
-**Room codes:** the first letter says which game a code belongs to. Math Battle codes start with **M**. Trivia Night has every other letter. `ROOM_GAMES` in `site/shared.js` holds the list, `newRoom(game)` makes codes that follow it, and `otherGame()` sends a player who opens a code on the wrong game's page to the right one, so every join box takes any code. Each letter leaves about 13,800 codes for its game.
+**Room codes:** the first letter says which game a code belongs to. Math Battle codes start with **M** and Fact or Fake codes with **F**. Trivia Night has every other letter. `ROOM_GAMES` in `site/shared.js` holds the list, `newRoom(game)` makes codes that follow it, and `otherGame()` sends a player who opens a code on the wrong game's page to the right one, so every join box takes any code. Each letter leaves about 13,800 codes for its game.
 
-**What the games share:** `shared.css` has the colors, type, top bar, panels, buttons, clock, dialogs, join panel and player-screen basics. `shared.js` has `$`, `esc`, `btn`, `burst`, sound (`SFX`), both transports, room codes, `pickDev()`, `seatTag()`, `qrSvg()`, `toast`, `ask` and `confetti`. It is a plain script, so its names are visible to every page that loads it. The home page keeps its own styles and only uses the room-code helpers.
+**What the games share:** `shared.css` has the colors, type, top bar, panels, buttons, clock, dialogs, welcome screen, poster, invite box, final scores and player-screen basics. `shared.js` has `$`, `esc`, `btn`, `burst`, sound (`SFX`), both transports, room codes, the screens from the welcome to the final scores, `pickDev()`, `seatTag()`, `qrSvg()`, `toast`, `ask` and `confetti`. It is a plain script, so its names are visible to every page that loads it. The home page keeps its own styles and only uses the room-code helpers.
 
 Links between pages use explicit `index.html` paths (`trivia/index.html`, `../index.html`), so they work on any static host and in the claude.ai preview.
 
@@ -153,13 +260,13 @@ About 40 minutes, for 2 to 4 teams (4 works best) or 2 to 6 solo players. The hi
 **The app is the host**
 - **It runs everything:** after **Start the game**, the app opens the buzzers, runs every clock, checks the answers, adds and takes off points, and moves on to the next screen by itself. If nobody touches anything, a game still reaches the final screen, in about 35 minutes.
 - **Answers are picked, not spoken:** the team that buzzes picks from choices on the screen, so the app can judge them. There are 4 choices in rounds 1 and 3, and 6 in round 2.
-- **The person who starts an online game can play too:** the "Are you playing too?" panel on the setup screen gives them a team, or a solo spot, on that same screen.
-- **What people can still do:** **Pause** stops every clock, and → (or the skip button) cuts a wait short. Nobody can change a score or judge an answer.
+- **The person at the game screen can play too:** when everyone is on their own device, the "Are you playing too?" panel on the setup screen gives them a team, or a solo spot, on that same screen.
+- **What people can still do:** **Pause** stops every clock, **End game** makes the scores so far the final ones, and → (or the skip button) cuts a wait short. Nobody can change a score or judge an answer.
 - **Keep that tab open and in front:** the game runs in the browser tab that started it.
 
 **Solo or teams** (chosen on the setup screen)
 - **Teams:** players pick one of the teams on their phone. Any number of people can share a team.
-- **Solo:** there are no teams to pick. Each player types a name on their own phone or laptop and gets their own score, buzzer and coins. In Local mode, names can also be typed in on the setup screen for people who use the keyboard. The rules below say "team", and in solo that means one player.
+- **Solo:** there are no teams to pick. Each player types a name on their own phone or laptop and gets their own score, buzzer and coins. On one screen, names can also be typed in on the setup screen for people who use the keyboard. The rules below say "team", and in solo that means one player.
 - **Joining late:** a new solo player can join at any time until the auction is dealt. Someone who lost their phone gets their spot back by typing the same name on another one.
 - **Limits:** solo stops at 6 because the auction only has enough heroes for 6 squads. Switching between solo and teams starts a new game.
 
@@ -191,34 +298,77 @@ About 40 minutes, for 2 to 4 teams (4 works best) or 2 to 6 solo players. The hi
 
 **Waits between screens** are in `PACE`, in seconds: rules 45, round intro 20, get ready 3, answer shown 7, round scores 12, break 300, before the deal 45, before each lot 3, after each lot 4, each reveal step 5. The question, answer, clue and bid clocks are set on the setup screen.
 
+**On one screen,** teams buzz with their key, by tapping their name, or with a phone: **Phone buzzers** shows a code that turns phones into buzzers.
+
 **Keyboard**
-- **Local:** team buzz keys default to Q, P, Z, M, G and J. 1 to 6 picks an answer, Space pauses and → skips a wait.
-- **Online:** Space or Enter buzzes and bids for your own team, 1 to 6 picks an answer, and → on the starting screen skips a wait. Pause is a button on that screen.
+- **One screen:** team buzz keys default to Q, P, Z, M, G and J. 1 to 6 picks an answer, Space pauses and → skips a wait.
+- **Own devices, online or on the Wi-Fi:** Space or Enter buzzes and bids for your own team, 1 to 6 picks an answer, and → on the game screen skips a wait. Pause is a button on that screen.
+
+---
+
+## The quick games
+
+Math Battle and Fact or Fake take about 5 minutes, for 1 to 12 players on their own devices or up to 6 around one screen. Everyone gets the same question at the same moment. The answer stays up for a few seconds, and then the next question starts by itself, unless someone presses **Pause**. At the end, most points wins, and equal scores share the place.
+
+**On everyone's own device** (Online, or Local with own devices), players scan the QR code or enter the room code, then type a name. The person at the game screen can join in from there. There is one try per question. When everyone has had theirs, the question ends. On the room servers it also ends 3 seconds after the last one still thinking has left. Someone who only reloads the page is back before that.
+
+**Keyboard on the game screen:** → skips a wait, and on one screen Space pauses, as in Trivia Night.
+
+**Late presses don't count.** A buzz or a pick in the first half second of a question was meant for the one before, and so was the rest of a quick row of clicks, such as the second half of a double click. An answer that has just come up can't be skipped for half a second either. Otherwise such a press could answer a question that nobody has read, skip an answer that nobody has seen, or start a new game over the final scores.
+
+**They share an engine,** `site/quick.js`, with `site/quick.css`: the setup screen, players, clock, rounds, scores, messages and player screens. A game's own page calls `quickGame({…})` with what is different about it, such as how to make the questions and draw them. The top of `quick.js` lists every field. The main choice is `race`:
+- **`race: true`** (Math Battle): the first right answer ends the question, and only the fastest player scores. Around one screen, players buzz before they answer.
+- **`race: false`** (Fact or Fake): everyone who is right scores, and nobody sees who is right until the question is over. `picks` are the two answers to choose from, and around one screen every player has a key or a button of their own for each.
+
+**State:** `S = { v, view, mode, resume, room, hostKey, players:[{pid, name, color, dev, me, pts, best, right}], names, set:{n, level, secs}, g, saved }`, saved under `who-what-math-v1` or `who-what-fact-v1`. `resume` is what **Continue** goes back to, and `names` are the ones typed for one screen. `g` is the game in play: `{ id, n, qs, i, ph, at, ans:[{pid, ms, ok}], due, win, hold, buzz, used, look, last }`, where `ph` goes ready → open → done, and in a race around one screen open → buzz → open … → done. Pausing a game, leaving it and reloading its page all swap a question that was on screen for a new one, because people have seen it. After two hours, the players are cleared.
+
+**One view for everyone:** `gameState()` builds what is sent to players, and the game screen draws itself from the same object. Players rebuild it field by field in `readState()`. The answer and what explains it are only in it once the question is over.
 
 ---
 
 ## Math Battle
 
-A quick game of about 5 minutes for 1 to 12 players. Everyone sees the same sum at the same moment, and the fastest correct answer wins the point.
+Everyone sees the same sum, and the fastest correct answer wins the point. It is one of [the quick games](#the-quick-games).
 
-**How it plays**
-- **Joining:** the host opens Math Battle and presses **Host**. Players scan the QR code or enter the room code, then type a name. The host can join in from the same screen, and can also play alone for practice.
-- **Settings:** 5, 10 or 15 sums, Easy or Tricky, and 10, 20 or 30 seconds for each sum.
-- **Answering:** each player gets a number pad, or can type on a keyboard. There is one try per sum. A wrong answer means sitting that sum out.
-- **After each sum:** the winner, everyone's times and the BODMAS working are shown, one step at a time. The next sum starts by itself after 6 seconds, unless the host pauses.
-- **At the end:** most points wins. Equal scores share the place.
+**Settings:** 5, 10 or 15 sums, Easy or Tricky, and 10, 20 or 30 seconds for each sum. After each sum, the winner, everyone's times and the BODMAS working are shown for 6 seconds, one step at a time.
 
-The host's keyboard: Space starts, continues and moves on. If the host is playing, digits, Backspace and Enter answer.
+**On everyone's own device,** each player gets a number pad, or can type on a keyboard: digits, Backspace and Enter. A wrong answer means sitting that sum out.
+
+**Around one screen,** for up to 6 players
+- **Buzz, then type:** whoever knows the answer presses their own key (Q, P, Z, M, G and J) or taps their name. The sum is covered, and they have 3 seconds to type the answer. What has been typed by then counts, also without pressing Go.
+- **Right:** 1 point, and on to the next sum. **Wrong, or nothing typed:** 1 point off, and that player sits the sum out. The others go on, with at least 5 seconds on the clock.
+- **Why it's like that:** buzzing early and working it out afterwards shouldn't pay. The short time, the covered sum and the lost point see to that, and Trivia Night's buzzers cost a point too. Presses in the first half second are ignored, because they were meant for the sum before.
+- **Alone:** no buzzing, just the number pad. The final screen says how many were right.
+- **Nothing moves:** the sum, the buzzers and the number pad fit the window without scrolling, from a phone to a TV, and every buzzer keeps its place for the whole game. People tap them without looking.
 
 **The sums** (`site/math/questions.js`) come from the lists in `PATTERNS`. Easy has two operations, and Tricky has three, or a square. Every number on the way is whole and at least 1. Each sum is a small tree, and its text, brackets, answer and steps all come from that tree. To add a kind of sum, add a line to `PATTERNS`: the test checks 600 sums against JavaScript's own arithmetic every time.
 
 **Who was fastest:** each screen times its own player from the moment the sum appears, so a slow connection doesn't cost anyone the point.
-- After the first right answer, the host waits 0.7 seconds (`GRACE_MS`) for one that was given sooner but arrives later. It doesn't wait if everyone has answered.
-- A player's time can be at most 1.5 seconds (`LAG_MS`) less than what the host measured, so a made-up time can only gain that much.
+- After the first right answer, the game waits 0.7 seconds (`GRACE_MS`) for one that was given sooner but arrives later. It doesn't wait if everyone has answered.
+- A player's time can be at most 1.5 seconds (`LAG_MS`) less than what the game screen measured, so a made-up time can only gain that much.
 
-**State:** `S = { v, view, room, hostKey, players:[{pid, name, color, dev, me, pts, best}], set:{n, level, secs}, g, saved }`, saved under `who-what-math-v1`. `g` is the game in play: `{ id, n, qs, i, ph, at, ans:[{pid, ms, ok}], due, win, hold }`, where `ph` goes ready → open → done. Reloading the host's page pauses the game and swaps the current sum for a new one. After two hours, the players are cleared.
+---
 
-**One view for everyone:** `gameState()` builds what is sent to players, and the host draws its own screen from the same object. Players rebuild it field by field in `readState()`. The answer and the steps are only in it once the sum is over.
+## Fact or Fake
+
+Everyone sees the same claim and picks **Fact** or **Fake**, and everyone who is right scores. It is one of [the quick games](#the-quick-games).
+
+- **Simple ones** are worth 1 point. Their topics are animals, food, space, your body, places, everyday life, games, and show time (films, stories and music).
+- **Hard ones** are worth 2 points. Each comes from one of five characters with a face of their own: the Scientist, the Expert, the Critic, the Historian or the Explorer.
+
+**Settings:** 5, 10 or 15 questions, 10, 15 or 20 seconds for each, and Simple, Mixed or Hard. In a mixed game about a third are hard, and the last one always is. A question ends as soon as everyone has picked. Then the answer, the reason and how everyone did are shown for 8 seconds. If the claim was fake, the teller's nose has grown.
+
+**On everyone's own device,** each player gets two big buttons, or can use the ← and → keys. The game screen may be the one that everybody looks at, so until the answer is up it shows who has picked but not what, not even for someone who plays there.
+
+**Around one screen,** every player has two keys of their own, one for Fact and one for Fake (Q and W, O and P, Z and X, N and M, T and Y, V and B), or two buttons to tap. Their cards show who has picked, not what. Held upright, even six people can share one phone, unless it's a very small one: all their buttons fit on it, several of them can tap at the same moment, and once the answer is up the cards get smaller, so that everyone sees how they did.
+
+**The statements** are in `site/fact/questions.js`: 134 simple ones and 100 hard ones. To add one, add a line under a topic or a character: `[FACT, 'the claim', 'the reason']` or `[FAKE, …]`. Type ’ and “ ” in the text, because an ordinary ' ends it too early.
+- **Check it first.** Every claim and reason was checked against web sources in December 2026. Word it so that nobody at the table can argue with the answer.
+- **Don't let the wording give it away.** Fakes easily end up with words such as "only", "always" or "exactly", and facts with a surprising detail. Mix that up, or players learn to guess from the wording.
+- **Keep it short:** at most 95 characters for the claim and 105 for the reason, so that it fits on a small phone. The test checks this.
+- **A new character** needs at least 4 facts and 4 fakes, and a face in `WHO` in `site/fact/index.html`. The rules then name it as well. One of the pictures on the welcome screen shows the first five, and the test says that there are five.
+
+**Which ones a game gets:** `FACTS.make()` tosses a coin for every question, so counting facts and fakes doesn't help anyone. It only makes sure that each kind gets at least a fifth. It spreads the topics out and starts with statements this browser hasn't had yet. Those it has had are kept under `who-what-fact-seen`. That's enough for about 17 mixed games of 10 before one comes back.
 
 ---
 
@@ -228,7 +378,7 @@ This section covers Trivia Night. Everything is in `site/trivia/index.html`, in 
 
 1. `<style>`: all CSS, written as flat rules. See [Design system](#design-system).
 2. Static markup: top bar (`#top`, `#nav`, tools), `#stage` (views render here), `#board` (team chips), `#modal`, `#toast`.
-3. `qrcode.js` and `shared.js`, both from the folder above. The helpers, sound, networking and dialogs that Math Battle also uses are in `shared.js`.
+3. `qrcode.js` and `shared.js`, both from the folder above. The helpers, sound, networking and dialogs, and what every game shows from the welcome screen to the final scores, are in `shared.js`.
 4. One `<script>` wrapped in `{ … }`, with these sections (search for the `/* ---------- name ---------- */` comments):
 
 | Section | What's in it |
@@ -239,19 +389,19 @@ This section covers Trivia Night. Everything is in `site/trivia/index.html`, in 
 | clocks | `C.main` (question or bid), `C.ans` (picking an answer) and `C.flow` (the wait before the app moves on), with `cStart`, `cPause`, `cResume`, `cStop`, and `paintClocks()` on a 100 ms interval. They live outside `S`. |
 | sound (`shared.js`) | Web Audio tones in `SFX` (buzz, right, wrong, tick, gavel, fanfare…) |
 | phones: MQTT client (`shared.js`) | `mqttClient()`, a minimal MQTT 3.1.1-over-WebSocket client, and `relay()`, which connects to two brokers at once and drops duplicates |
-| phones: the game screen side | `netStart`/`netStop`, `bcast()` (publish state), `hostMsg()` (handle buzz, answer, bid, hi), `phoneState()`, `mirrorState()`, the join panel and QR code |
-| phones: the player side | `phoneBoot`, `phoneJoin`, `phoneRender` (compact buzzer for Local), `phInfo` (what a player can do right now: a button, or answers to pick from), `cleanMirror` + `mirrorRender` (full game view for Online), player key and tap handlers |
+| phones: the game screen side | `netStart`/`netStop`, `bcast()` (publish state), `hostMsg()` (handle buzz, answer, bid, hi), `phoneState()`, `mirrorState()`, the join panel |
+| phones: the player side | `phoneBoot`, `phoneJoin`, `phoneRender` (compact buzzer for one screen), `phInfo` (what a player can do right now: a button, or answers to pick from), `cleanMirror` + `mirrorRender` (full game view for own devices), player key and tap handlers |
 | small UI (`shared.js`) | `toast`, `modal`, `ask` (confirm dialog), `confetti` |
-| navigation | `go(view)`, `resume()`, `stopClocks()` |
+| navigation | `go(view)`, `resume()`, `finish()` (to the final scores), `anew(view)` (another game with the same players), `inProgress()`, `stopClocks()` |
 | the app runs the game | `PACE` (how long each wait is), `beat()` (the wait that is on now and what follows it), `auto()` (starts the clock each moment needs, before every redraw), `skip()`, `hold()` (pause), `stayAwake()` |
-| playing from the game screen | `mySeat()`, `myBar()`: the buzzer, choices and bids of the person who started an online game |
+| playing from the game screen | `mySeat()`, `myBar()`: the buzzer, choices and bids of the person at the game screen, when everyone is on their own device |
 | rounds 1–3 | `qBegin`, `qStart`, `buzz`, `choices` and `rightOf` (what can be picked, and what is right), `pick` (judges and scores), `endQ`, `timeUp`, `qNext`, `stageUp` (round 2) |
 | auction | `auDeal`, `auOpen`, `auBid`, `auClose`, `auNext` |
 | reveal | `buildReveal` (random fills, wild draw and synergies are decided up front), `rvNext` (step machine), `award`, `drawAnim` |
-| views | one function per view, returning an HTML string: `homeView`, `setupView`, `rulesView`, `qView`, `breakView`, `auView`, `rvView`, `finalView`, plus the home-screen art (`globeSvg`, `personF`, `personB`, `demoSlides`) and the `VIEWS` map |
+| views | one function per view, returning an HTML string: `homeView`, `setupView`, `rulesView`, `qView`, `breakView`, `auView`, `rvView`, `finalView`, plus the reel pictures of the welcome screen (`demoSlides`) and the `VIEWS` map |
 | render | `board()` and `render()`, which redraws `#stage` and `#board` and calls `bcast()` |
 | actions | the `A` map of click actions (`data-a="…"` on buttons), and keyboard and input handlers |
-| boot | starts in player mode if the URL has `?room=` or `?join`. Otherwise it loads the saved game and always opens on the home screen, with a Continue button when a game is in progress. |
+| boot | starts in player mode if the URL has `?room=` or `?join`. Otherwise it loads the saved game and always opens on the welcome screen, with a Continue button when a game is in progress. Then `takeCharge()` connects it, unless another tab runs the game. |
 
 **Views:** `home`, `setup`, `rules`, `r1`, `r2`, `r3`, `break`, `r4`, `reveal`, `final`.
 
@@ -270,14 +420,14 @@ This section covers Trivia Night. Everything is in `site/trivia/index.html`, in 
 ```js
 S = {
   v: 1, auto: 1, view, resume,         // auto: saved by the version without a host. resume: view to go back to from home
-  mode: 'local' | 'online', genre: 'marvel',
+  mode: 'online' | 'wifi' | 'local', genre: 'marvel',     // own devices anywhere, own devices on one Wi-Fi, or one screen
   solo,                                // true: every entry in teams is one player
   n,                                   // how many are in play: 2–4 teams, or 2–6 solo players
   teams: [ { name, color, key, dev, s: { r1, r2, r3, r4 } } × 6 ],   // only the first n are used; dev: the solo player's device id
   tn,                                  // team names, kept while in solo
   set: { q, a, stage, bid, coins },    // clock seconds and auction coins
   room, phones,                        // 4-letter room code; phone buzzers on or off
-  you, dev,                            // online, the person at the game screen: their team, or their device id in solo
+  you, dev,                            // own devices: the person at the game screen, their team, or their device id in solo
   q: { r1, r2, r3: { i, ph, buzz, locked:[], win, got, bonus, st, timeout, opts:[], tried:[] } },
      // ph: intro → ready → open ⇄ buzz → (bonus) → done … → end ; st = round 2 clue stage 1–5
      // opts: the choices on screen, shuffled. tried: the wrong ones already picked
@@ -300,11 +450,11 @@ S = {
 
 ## Networking: phones and online play
 
-This is written for Trivia Night. Math Battle uses the same transports, topics and `hi` message, with its own `state` (marked `g: 'math'`) and only `ans` as the player's move. On the public relays it also republishes every 2 seconds while a sum is open, because a lost message would matter more there.
+This is written for Trivia Night. The quick games use the same transports, topics and `hi` message, with their own `state` (marked `g: 'math'` or `g: 'fact'`) and only `ans` as the player's move. On the public relays they also republish every 2 seconds while a question is open, because a lost message would matter more there. A player's page sends its answer again every 1.5 seconds until the game has it, in case the connection was down.
 
 There are two transports with the same interface, so game code doesn't care which one is in use:
 
-- **Cloudflare room server** (`cfRelay()`), used when `/api/health` answers. See [Cloudflare: the room server](#cloudflare-the-room-server).
+- **A room server** (`cfRelay()`), used when `/api/health` says that there are rooms. There are two of them, with the same rules: Cloudflare for the website (see [Cloudflare: the room server](#cloudflare-the-room-server)), and the one that `npm run lan` starts (see [Playing on the same Wi-Fi](#playing-on-the-same-wi-fi)).
 - **Free public MQTT relays** (`relay()`), used everywhere else: Netlify, a plain file server, or when `?broker=` is in the address. Setup needs no account:
 
 ```js
@@ -318,19 +468,19 @@ BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'
 
 | Message | Direction | Fields |
 |---|---|---|
-| `state` | host → players | `ts` (increasing; players ignore older ones), `v` (view), `n`, `teams:[{n,c,s}]`, `mode`, `clk`/`aclk`/`fclk` (snapshots of the three clocks), `hold` (1 while paused), `q` (round info, clue once shown, choices after a buzz, answer once done), `au` (current lot color, top bid, coins, squad colors), and in Online mode `full` (see below) |
+| `state` | host → players | `ts` (increasing; players ignore older ones), `v` (view), `n`, `teams:[{n,c,s}]`, `mode`, `clk`/`aclk`/`fclk` (snapshots of the three clocks), `hold` (1 while paused), `held` (1 while a game waits behind the welcome or setup screen), `b` (changes when the game screen is reloaded), `q` (round info, clue once shown, choices after a buzz, answer once done), `au` (current lot color, top bid, coins, squad colors), and when everyone is on their own device `full` (see below) |
 | `hi` | player → host | `dev` (device id), `team`, `need` (1 asks the host to resend state), and in solo `name` (asks for a seat, or renames the player) |
 | `buzz` | player → host | `dev`, `team`, `k` (`r1:3` style key of the question the player saw) |
 | `bid` | player → host | `dev`, `team`, `k` (`r4:5` style lot key), `a` (the amount on the player's button) |
-| `ans` | player → host | Trivia Night: `dev`, `team`, `k` (`r1:3:buzz` or `r1:3:bonus`), `a` (which choice, counted from 0). Math Battle: `dev`, `k` (which game and sum), `a` (the answer), `ms` (how long the player took) |
+| `ans` | player → host | Trivia Night: `dev`, `team`, `k` (`r1:3:buzz` or `r1:3:bonus`), `a` (which choice, counted from 0). Quick games: `dev`, `k` (which game and question), `a` (the answer: a number in Math Battle, and 1 for fact or 0 for fake in Fact or Fake), `ms` (how long the player took) |
 
 - **Solo:** `state` also has `solo`, `closed` (no free seat) and, for each player, `d`: a short hash of their device id, which is how a phone finds its own seat. The host goes by `dev` and ignores `team`, so on the room server nobody can buzz or answer for someone else. Each browser tab counts as its own device (`pickDev()`).
 - **Stale actions:** the host ignores a buzz, answer or bid whose `k` doesn't match the current question or lot, so a late message can't land on the next one. It also ignores a bid whose `a` is no longer the next price, so when two teams tap at once, the slower one sees the new price instead of paying more than it agreed to.
-- **Heartbeats:** the host republishes every 10 seconds. Players say hi every 15 seconds. A phone counts as joined if it was heard from in the last 45 seconds. A player page that hears nothing from the host for 25 seconds says so. None of this applies to the room server, which reports joins, leaves and a lost host itself.
+- **Heartbeats:** the host republishes every 10 seconds. Players say hi every 15 seconds, and at once when `b` shows that the game screen has been reloaded. A phone counts as joined if it was heard from in the last 45 seconds. A player page that hears nothing from the host for 25 seconds says so. None of this applies to the room server, which reports joins, leaves and a lost host itself.
 
-**Local and Online player screens**
-- **Local:** the player page shows a compact buzzer, built from `state.q` and `state.au`.
-- **Online:** the host also sends `full`, from `mirrorState()`: a cut-down copy of `S`. The player page checks and rebuilds it with `cleanMirror()`, then renders the host's own view functions read-only, with the Pause and skip buttons left out, plus a sticky action bar. The bar always shows the clock, and in the auction it shows every team's coins, your squad and your highest possible bid.
+**What player screens show**
+- **One screen:** the player page shows a compact buzzer, built from `state.q` and `state.au`.
+- **Own devices, online or on the Wi-Fi:** the host also sends `full`, from `mirrorState()`: a cut-down copy of `S`. The player page checks and rebuilds it with `cleanMirror()`, then renders the host's own view functions read-only, with the Pause and skip buttons left out, plus a sticky action bar. The bar always shows the clock, and in the auction it shows every team's coins, your squad and your highest possible bid.
 
 **Privacy and safety**
 - **Hidden heroes:** `mirrorState()` sends lots as colors only, `{c}`. Reveal cards include a hero name only once that team is flipped, and the wild hero only once drawn. Players never receive a hero before it's shown, and the `hidden-heroes` test checks this.
@@ -346,16 +496,16 @@ BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'
 
 ## Cloudflare: the room server
 
-`wrangler.jsonc` serves `site/` as static assets and sends everything else to `worker/index.js`.
+`wrangler.jsonc` serves `site/` as static assets and sends everything else to `worker/index.js`. What a room does is in `worker/room.mjs`, which the same-Wi-Fi server uses too, and `dev/tests/room-rules.js` plays the same exchange against both.
 
 - **Static files:** any request that matches a file is served by Cloudflare directly and never runs the Worker. That's free and unlimited. Old `…/index.html` links redirect to the folder address with the query string kept, so join links keep working.
-- **Health check:** `GET /api/health` returns `{ok:true, rooms:true}`. The game calls it once at load (`detectCF()`) to decide which transport to use.
+- **Health check:** `GET /api/health` returns `{ok:true, rooms:true}`. The game asks at load (`detectCF()`) to decide which transport to use. Only an answer without rooms, such as "not found", sends a page to the public relays. A slow answer is waited for and a lost one asked for again, because everybody else would be in the room. A server that is busy or broken (429, or 500 and above) is asked four times. After that its rooms don't work for anybody, and the relays do.
 - **Rooms:** `GET /api/room/<CODE>/ws` (a WebSocket) reaches the Durable Object named after the room code: class `Room`, SQLite-backed, as the free plan requires.
 
 **What a room does**
 - **Host-owned rooms:** the host connects with `role=host&key=<S.hostKey>`. The first key to arrive claims the room code, stored in the object's storage. A different key gets the socket closed with code **4003**, and the game then picks a new room code by itself. Players can't pose as the host.
 - **Relaying:** host messages on topic `host` go to every player, and the latest one is kept in memory for players who join later. Player messages on topic `in` (`hi`, `buzz`, `bid`, `ans`) are rebuilt from known fields only and forwarded to the host. Each forwarded message is stamped with the connection's device id (so it can't be faked) and `sat`, the server's arrival time, ready for fair buzzing.
-- **Presence** (topic `sys`): the host gets a `roster` of connected players when it joins and a `bye` when one leaves. Players get `{t:'host', on}` when the page that runs the game connects or drops. That replaces the timed heartbeats used on the public relays, so a quiet room sends nothing at all.
+- **Presence** (topic `sys`): the host gets a `roster` of connected players when it joins and a `bye` when one leaves. A phone that is already back on a new connection when its old one closes hasn't left. Players get `{t:'host', on}` when the page that runs the game connects or drops. That replaces the timed heartbeats used on the public relays, so a quiet room sends nothing at all.
 - **Staying in the free plan:**
   - The Hibernation API lets a room sleep between messages.
   - Keep-alive `ping`s are answered by Cloudflare itself (`setWebSocketAutoResponse`) without waking the room.
@@ -394,37 +544,47 @@ Each pack needs: 10 movie clues, 8 characters × 5 clues, 10 lines, the wrong ch
 
 ## Design system
 
-- **Fonts:** Bangers for titles and big numbers, Archivo 400–900 for body (its `wdth` axis is used for the wide ONLINE title), and Permanent Marker for the LOCAL title. All come from Google Fonts.
-- **Colors:** ground `#1e1442` with a halftone dot pattern, bar `#120c2c`, panels white with 3 px black borders and hard black offset shadows. Accents are red `#ff3b2f` and yellow `#ffd60a`, with green `#1fa857` for correct. Cobalt `#2647d6` is used for the poster, clue cards and the Online tile.
+- **Fonts:** Bangers for titles and big numbers, Archivo 400–900 for body (its `wdth` axis is used for the wide ONLINE title), and Permanent Marker for the LOCAL title. Math Battle's numbers are in Archivo too, because in Bangers a 7 looks like a 1. The files are in `site/fonts/`, with their licenses, so nothing is loaded from another site and same-Wi-Fi play looks the same without the internet.
+- **Colors:** ground `#1e1442` with a halftone dot pattern, bar `#120c2c`, panels white with 3 px black borders and hard black offset shadows. Accents are red `#ff3b2f` and yellow `#ffd60a`, with green `#1fa857` for correct. Cobalt `#2647d6` is used for clue cards and the Online tile. Each game has its own color for its poster: cobalt for Trivia Night, red `#d62828` for Math Battle and purple `#8a3fd1` for Fact or Fake.
 - **Team colors:** `#ff4d3d`, `#2f8bff`, `#25c06a`, `#ffb000`, `#c45cff`, `#13c2cf`.
-- **Components:** `.panel`, `.btn` (with `.red`, `.yel`, `.grn`, `.ghost`, `.big`), `.chip` (team card), `.clk` (conic-gradient clock ring), `.burst`, `.cb` (card back), `.card` (3D flip card), `.mode` (home tiles), `.gt` (genre tiles), `.pill` (player action button), `.opts` and `.opt` (answer choices), `.flow` (what comes next, and when).
-- **Responsive:** must work from 360 px phones up to 1920 px TVs with no sideways scroll. Motion is turned off under `prefers-reduced-motion`.
+- **Components:** `.panel`, `.btn` (with `.red`, `.yel`, `.grn`, `.ghost`, `.big`), `.chip` (team card), `.clk` (conic-gradient clock ring), `.burst`, `.cb` (card back), `.card` (3D flip card), `.mode` (the Online and Local tiles), `.way` (the choices on the Local tile), `.poster`, `.gobar` (the bar with the Start button, and the buttons of the final screen), `.held` (the yellow bar of a paused game), `.win` (who won), `.ply` (a player's card on one screen, with their buzzer or their own answers), `.gt` (genre tiles), `.pill` (player action button), `.opts` and `.opt` (answer choices), `.flow` (what comes next, and when).
+- **Responsive:** must work from 360 px phones up to 1920 px TVs with no sideways scroll. A laptop's browser window is often only about 1366 × 625, so the welcome screen, and on the setup screen the whole invite with the Start button, have to fit that. `flow.js` checks it for every game. Motion is turned off under `prefers-reduced-motion`.
 - **Naming:** class names are short, so check for collisions before adding one. `.pt` (setup poster text) once clashed with the player team picker, which is now `.ptm`, and `.sc` (demo slides) with the score on team cards, which is now `.csc`.
 
 ---
 
 ## Tests
 
-Two ways to run the same games in headless Chromium:
+Three ways to run the same games in headless Chromium:
 
 - `npm test`: a static server (port 8080) and two local MQTT relays (ports 8888 and 8889), standing in for the public relays.
 - `npm run test:cf`: local Cloudflare via `wrangler dev` (port 8787), running the real Worker and room server.
+- `npm run test:lan`: the same-Wi-Fi server (port 8790), the one that `npm run lan` starts.
+
+To run only some of them, add their names: `npm test -- math wifi`.
 
 | Test | Covers |
 |---|---|
-| `platform.js` | Platform home shows 8 games (2 playable, 6 coming soon). Tapping a coming-soon card explains it. Both playable cards open their game, and `‹ Who What` comes back. The room-code box rejects short codes and sends valid ones to the right game by their first letter. No sideways scroll on a laptop or phone. |
+| `platform.js` | Platform home shows 8 games (3 playable, 5 coming soon). Tapping a coming-soon card explains it. The playable cards open their game, and `‹ Who What` comes back. The room-code box rejects short codes and sends valid ones to the right game by their first letter. No sideways scroll on a laptop or phone. |
+| `flow.js` | Every playable game goes the same way, from what people see on the game screen and on a player's phone. Of two or three tabs that open together, exactly one runs the game. The welcome screen fits a laptop, also with a game to continue in a small window, where no picture is cut off, and on a phone everything in the pictures still fits. Online and both kinds of Local open the setup screen with the right badge. A game online can't start before somebody has joined, or once the last player has left. The whole invite and the Start bar are in sight in four sizes of laptop window. Pause, Invite, Resume, leaving and Continue, the Back button, a second tab, End game, the final scores, Play again and Change players or settings all work, a double tap on Start doesn't clear a paused game, not even a slow one, though going on tapping does, a double tap on Cancel doesn't press what was under it, and players read the same messages. Space pauses on one screen, also right after clicking a button, and never starts a game. Typing a letter doesn't open the browser's search bar. A code nobody uses gets another try. On the room servers also: hellos that change nothing don't redraw the setup screen, a burst of them doesn't hold up messages to players, and invisible characters are taken out of names. |
 | `autopilot.js` | With a fake clock and nobody touching anything, the game goes from the rules to the final screen, in order and in under an hour. Buzzing without answering costs 1 point. While paused, nothing changes. The old host buttons are gone. |
 | `local-game.js` | Welcome screen → Local → buzz, wrong pick, lockout, right pick, bonus, time running out, the question ending when one choice is left, a double click that must not answer, round 2 scoring, a phone that buzzes and answers → solo with 6 players → 24-lot auction with a bidding war (spending guard caps the bid at 27) and unsold lots → full reveal → final screen, auction points match ranks, free heroes fill empty slots |
-| `online-game.js` | The game connects through the expected transport. The person who started it plays on that screen, and a phone (iPhone 13 emulation) and a laptop player join by room code. The rules screen mirrors. The laptop buzzes with Space and picks wrong, the phone picks right and gets the bonus, and everyone sees the answer. Nobody can buzz for another team. All three score, bids come from each player's own screen, the auction finishes, and the final scores show on players' screens. |
+| `online-game.js` | An online game, and on the same-Wi-Fi server a game on own devices. The game connects through the expected transport. The person who started it plays on that screen, and a phone (iPhone 13 emulation) and a laptop player join by room code. The rules screen mirrors. The laptop buzzes with Space and picks wrong, the phone picks right and gets the bonus, and everyone sees the answer. Nobody can buzz for another team. All three score, bids come from each player's own screen, the auction finishes, and the final scores show on players' screens. |
 | `hidden-heroes.js` | Records every message a player receives (and checks there were plenty), then checks that no hero name arrives during the auction, while squads are face down, or for teams not yet flipped |
 | `solo.js` | The setup screen offers Solo and 2 to 4 teams. Solo players join by name, duplicate names get a number, a reload keeps the seat, late players join until the auction is dealt, removing one moves scores and whose turn it is with their players, the person at the game screen can take a seat, solo stops at 6, and an old 6-team save comes back with 4. On Cloudflare also: a device without a seat can't buzz or answer, and a lost player gets back in by name. |
-| `math.js` | 600 sums and every worked step against JavaScript's own arithmetic. Players join from the home page and from Trivia Night's join box. A wrong answer sits out, the first right one scores, and a player who answers sooner wins even when their message arrives later. The host can play too. The answer isn't sent before the sum is over. Time running out, reloading a phone and the host, shared places, playing again and removing a player. On Cloudflare also: a device without a seat can't answer. |
+| `math.js` | 600 sums and every worked step against JavaScript's own arithmetic. Players join from the home page and from Trivia Night's join box. A key counts once however it's pressed. A wrong answer sits out, the first right one scores, and a player who answers sooner wins even when their message arrives later. The person at the game screen can play too. The answer isn't sent before the sum is over, and a made-up time gains at most 1.5 seconds. Time running out, reloading a phone and the game screen, shared places, playing again and removing a player. On the room servers also: a device without a seat can't answer. |
+| `math-one-screen.js` | Math Battle around one screen: names, keys, buzzing by key and by tap, the covered sum, wrong and right answers, what was typed counting when the time runs out, everyone getting it wrong, a press that came too early, pausing, leaving and reloading, which all bring another sum, skipping, the final scores, and playing alone. With six players everything fits a small laptop window, a phone and a phone on its side, and no buzzer moves. A tap on Go doesn't press what comes in its place. It opens no connection. Hours later, nothing is left to go on with. |
+| `fact.js` | Every statement's length and punctuation, no doubles, and both facts and fakes in every group. How games pick them: the right share of hard ones, never nearly all facts or all fakes, topics spread out, nothing twice, new ones first. Then a whole game with someone who plays at the game screen, a phone and a laptop: taps and arrow keys, one try, a pick while the connection is down, 1 and 2 points, who said what, what a screen reader reads out, time running out, reloading a phone and the game screen, skipping, a player who is away for a moment and one who leaves while the others wait, a tie, playing again, and a full room of twelve in a small laptop's browser window. The claim isn't sent before its question starts, nor the answer, the reason and who is right before it is over, and text from the network stays text. On the room servers also: a device without a seat can't answer. |
+| `fact-one-screen.js` | Fact or Fake around one screen: six players with two keys each, all in sight in a small laptop's browser window, picking by key and by tap, once and in secret, a press that came too early or too late, a quick row of clicks that must not press the next button too, time running out, a pause and a reload that bring another statement, the final scores, and playing alone. Then one phone for four players, upright and sideways, where a finger that slides off a button picks nothing, and for six, who all press at once. On four sizes of phone, nobody has to scroll to their buttons or to how they did, not even under the longest statements. It opens no connection. |
+| `wifi.js` | Own devices on one Wi-Fi, with everything outside the network blocked: the link has this computer's address, players join by link and by typing the address and code, and two tabs of one browser are two players. A phone that loses its connection notices, and comes back to its seat. When the server stops in the middle of a game, every game waits for it and goes on by itself. An address that someone typed is refused when it's wrong, and otherwise used from then on, also when the server would guess another one. When an old one no longer answers, what someone is typing in its place stays. A page from a plain file server uses the rooms of the same-Wi-Fi server next to it. |
 | `regressions.js` | Fixed bugs that should stay fixed: Setup comes back to the same question, a reload in the middle of an answer doesn't stop the game, a save from the version with a host still opens, a new team count clears auction points, buzz keys never clash, tied bids don't raise the price, the phone bar shows coins and the clock, players are told when the game screen is gone, score cards stay compact, and the home screen never scrolls sideways from 320 to 1920 px |
-| `room-server.js` (Cloudflare only) | A connection with a different host key is turned away with code 4003. Fake game state sent by a player never reaches other players. A flood of messages is cut off. The host sees a second connection join under its team and then leave. A player who reconnects after a quiet spell gets the current screen. |
+| `room-rules.js` (the two room servers) | One scripted exchange, message by message, that must go the same way on Cloudflare and on the same-Wi-Fi server: joining, leaving, what is rebuilt and what is dropped, values that aren't what they should be, floods, a host key that doesn't match, and catching up after a quiet spell |
+| `room-server.js` (the two room servers) | A connection with a different host key is turned away with code 4003. Fake game state sent by a player never reaches other players. A flood of messages is cut off. The host sees a second connection join under its team and then leave. A player who reconnects after a quiet spell gets the current screen. A server that misses the first request, is too busy for the second and slow to answer the third is waited for, on the game screen and on a player's page. A game that someone continues before there is a connection waits for it. |
+| `lan-server.js` (the same-Wi-Fi server) | No browser. Which address it gives, tried on made-up network cards of Linux, macOS and Windows with Docker, virtual machines and VPNs. Only files in `site/` can be read, only this computer is told its address, and other websites are kept out. A flood ends that connection, and a phone that goes silent has left. `npm run lan` says where to go, notices that it's already running, and stops with Ctrl+C. |
 
-Every test also fails on any page error. Each suite takes about 2 minutes. GitHub Actions runs both on every push and pull request.
+Every test also fails on any page error. A suite runs a few tests at once and takes about 2 minutes. GitHub Actions runs all three on every push and pull request.
 
-Neither suite touches the real public relays or the real Cloudflare network. After the first deploy, open the live site on a laptop and one phone and check the phone connects. In Local mode it says "Connected". In Online mode it shows the game, with a yellow warning only if the connection drops.
+No suite touches the real public relays or the real Cloudflare network, and `wifi.js` uses this computer's own Wi-Fi address, not a second device. So after a change to any of that, try it with a real phone. After the first deploy, open the live site on a laptop and one phone and check the phone connects. As a phone buzzer it says "Connected". With own devices it shows the game, with a yellow warning only if the connection drops.
 
 ---
 
@@ -438,7 +598,7 @@ One-time setup:
 3. **API token:** in the Cloudflare dashboard, create an API token from the **Edit Cloudflare Workers** template, and copy your **Account ID**.
 4. **Secrets:** in the GitHub repository, go to **Settings → Secrets and variables → Actions** and add two repository secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 
-After that, every push to `main` runs both test suites. If they pass, it deploys with `npx wrangler deploy` (see `.github/workflows/ci.yml`). The site goes live at `https://who-what.<your-subdomain>.workers.dev`. Until the secrets are added, the workflow still tests and just skips the deploy with a notice.
+After that, every push to `main` runs all three test suites. If they pass, it deploys with `npx wrangler deploy` (see `.github/workflows/ci.yml`). The site goes live at `https://who-what.<your-subdomain>.workers.dev`. Until the secrets are added, the workflow still tests and just skips the deploy with a notice.
 
 **Other ways to deploy**
 - **Cloudflare's own GitHub connection:** connect the repository in Cloudflare (**Workers & Pages → Create → import a repository**) instead of adding secrets. It deploys every push, but without the test gate. Use one way or the other, not both.
@@ -446,7 +606,7 @@ After that, every push to `main` runs both test suites. If they pass, it deploys
 - **Custom domain:** add it to the Worker under **Settings → Domains & Routes** in the Cloudflare dashboard.
 
 **Netlify (still works, with the public relays)**
-Drag the **`site`** folder onto your site's **Deploys** page, or connect the repository (`netlify.toml` publishes `site`). Without the Worker, `/api/health` doesn't answer, so the games use the public relays. Mind the free plan's 300 monthly credits: a production deploy costs about 15 and each GB of traffic about 20, and the site pauses when they run out.
+Drag the **`site`** folder onto your site's **Deploys** page, or connect the repository (`netlify.toml` publishes `site`). Without the Worker, `/api/health` is not found, so the games use the public relays. Mind the free plan's 300 monthly credits: a production deploy costs about 15 and each GB of traffic about 20, and the site pauses when they run out.
 
 The site has no secrets. The only secret is the Cloudflare API token, kept in GitHub.
 
@@ -454,9 +614,13 @@ The site has no secrets. The only secret is the Cloudflare API token, kept in Gi
 
 ## Decisions made so far
 
+- **The same flow for every game** (December 2026): welcome screen in pictures, then Online or Local, setup, the game with Pause and Invite in the top bar, and the final scores with the same two buttons. Local is one screen or own devices. Before, only Trivia Night had a welcome screen and a Pause button, and Math Battle could only be played on own devices.
+- **Own devices on one Wi-Fi run on a small server of our own** (`npm run lan`), because a web page can't make phones talk to each other by itself. It uses the same room rules as Cloudflare, so the games don't know the difference. Its one dependency is `ws`, the usual WebSocket package for Node.
+- **On one screen the app judges Math Battle too:** nobody taps who was right. Players buzz and type the answer, and the rules keep that fair (see [Math Battle](#math-battle)).
+- **The fonts are in the project** instead of on Google Fonts, so games on the same Wi-Fi work without the internet.
 - **No host in Trivia Night** (December 2026): the app runs the game and gives the points. Spoken answers needed a person to judge them, so teams now pick from choices. That also removed undo, score adjustments, the answer key and jumping between rounds. The answer clock went from 5 to 10 seconds, because reading the choices takes time.
-- **A games platform:** the site is now "Who What", a grid of games in the same comic style. The trivia game is renamed "Trivia Night" and was the first playable game. Math Battle, added in December 2026, is the second. Six more are placeholder cards.
-- **Online and Local modes in Trivia Night**, chosen from its welcome screen. Each mode's tile has Host and Join buttons, and either Join takes a room code. The mode of the game they join decides what players see.
+- **A games platform:** the site is now "Who What", a grid of games in the same comic style. The trivia game is renamed "Trivia Night" and was the first playable game. Math Battle and Fact or Fake followed in December 2026. Five more are placeholder cards.
+- **Either Join button takes any room code.** The game they join decides what players see.
 - **Always open on the home screen**, with "Continue your game" when one is in progress.
 - **Cloudflare is the production host:** static files, one Durable Object per room, and later D1 for leaderboards, all on the free plan, deployed from GitHub after tests pass.
 - **Public MQTT relays as the fallback** wherever the room server isn't available, using two at once for resilience. A small built-in client is used instead of the full mqtt.js library, so there's nothing extra to load.
@@ -465,6 +629,7 @@ The site has no secrets. The only secret is the Cloudflare API token, kept in Gi
 - **Solo or up to 4 teams:** the 5 and 6 team options were removed in December 2026 and Solo was added.
 - **Auction defaults:** extras for 5–6 solo players (Ms. Marvel, Drax, Okoye, Winter Soldier, Shuri; pairs Captain America + Winter Soldier and Black Panther + Shuri), 5th = 1 point and 6th = 0, shared places on full ties.
 - **Math Battle rewards the fastest player, not the fastest connection:** times come from each player's own screen, within limits. The game always makes new sums, so there is no question list to learn.
+- **Fact or Fake comes with its statements:** its card used to promise a game where players write their own fakes. Ready-made ones are quicker to play and work for any number of players, also for one. Everyone who is right scores, so slow readers aren't left behind.
 - **Text clue cards only:** no movie frames or images, for copyright reasons.
 
 ---
@@ -500,13 +665,15 @@ Chosen: **Cloudflare** (see [Cloudflare: the room server](#cloudflare-the-room-s
 
 ## Known limits and caveats
 
-- **Math Battle is played on trust:** the room server stops players answering for each other, but nothing stops someone using a calculator. A tampered page could also claim a time up to 1.5 seconds faster than it was.
+- **Same-Wi-Fi play needs the Wi-Fi to let devices see each other.** Guest networks, and some in hotels, schools and offices, don't. A phone's hotspot does.
+- **One screen, one keyboard:** cheap keyboards can miss a key when several are held down at once. Players' keys are spread out to make that rare.
+- **The quick games are played on trust:** the room server stops players answering for each other, but nothing stops someone using a calculator or looking a claim up. In Math Battle, a tampered page could also claim a time up to 1.5 seconds faster than it was. And around one screen, Fact or Fake hides what you picked, but not which key your finger is on.
 - **Public relays (fallback only):** no uptime guarantee, and anyone with the room code can read or fake game state there (which choice is right is only sent once the answer is shown). The Cloudflare room server fixes both, though anyone with a room code can still join as a player and see the game. Don't put private details in team names.
 - **One device runs the game:** its state and its clocks live in the browser tab that started it. Keep that tab open and in front, because browsers slow down hidden tabs. If it closes, the game waits, and carries on when the same browser opens it again. Don't clear site data mid-game.
 - **Guessing is possible:** with choices on screen, a team can guess. The 1-point cost and the lockout are what discourage it.
 - **Network fairness in Trivia Night:** buzzes are credited by arrival time at the page that runs the game, so the person playing there has a small head start (see [Roadmap](#roadmap) item 2).
 - **Six solo players:** with 6 players, an unsold wild card can leave one slot empty, because all 23 heroes are already dealt.
-- **Questions in the source:** Trivia Night's answers are in the page source until content moves to a server. Math Battle makes its sums on the host's screen as the game starts.
+- **Questions in the source:** Trivia Night's and Fact or Fake's answers are in the page source until content moves to a server. Math Battle makes its sums on the host's screen as the game starts.
 - **claude.ai preview:** that copy can't reach any relay or room server, so phone buzzers and online play only work from the hosted site.
 - **Fan project:** this is a fan-made game for private game nights, not affiliated with any studio or franchise.
 
@@ -515,10 +682,10 @@ Chosen: **Cloudflare** (see [Cloudflare: the room server](#cloudflare-the-room-s
 ## Conventions for changes
 
 - **No build step:** plain JavaScript in one block. Keep it readable and don't minify.
-- **State changes go through `commit()`** in Trivia Night and `change()` in Math Battle. Views are pure functions of `S` that return HTML strings.
+- **State changes go through `commit()`** in Trivia Night and `change()` in the quick games. Views are pure functions of `S` that return HTML strings.
 - **No step may wait for a person** in Trivia Night. Add new steps to `beat()`, and run `autopilot.js`.
 - **Escape everything:** any text from players, team names or the relay goes through `esc()`. Colors go through `safeC()`.
 - **Host-only handlers check `PHONE`.** Player pages may set `S` to the mirrored state, so host click, key and input handlers must return early when `PHONE` is true.
-- **New fields in player messages:** also add them in `worker/index.js`. The room server drops any field it doesn't know.
-- **New player-facing data:** add it to `phoneState()` or `mirrorState()` (`gameState()` in Math Battle), never send hidden information, and validate it in `cleanMirror()` (`readState()`).
-- **Run `npm test` after changes,** and add a test when you add a flow.
+- **New fields in player messages:** also add them in `worker/room.mjs`. The room servers drop any field they don't know.
+- **New player-facing data:** add it to `phoneState()` or `mirrorState()` (in the quick games `gameState()`, through each game's `show` and `reveal`), never send hidden information, and validate it in `cleanMirror()` (in the quick games `readState()`, through `read`).
+- **Run `npm test`, `npm run test:cf` and `npm run test:lan` after changes,** and add a test when you add a flow.

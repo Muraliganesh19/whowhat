@@ -4,21 +4,21 @@ const fs = require('fs');
 const path = require('path');
 
 const SITE = path.join(__dirname, '..', 'site');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 
 function startServer(port = 8080, root = SITE) {
   const srv = http.createServer((req, res) => {
-    let p = decodeURIComponent(new URL(req.url, 'http://local').pathname);
+    let p; try { p = decodeURIComponent(new URL(req.url, 'http://local').pathname); } catch (e) { res.writeHead(400); res.end(); return; }     // '%zz' and the like
     if (p.endsWith('/')) p += 'index.html';
-    const file = path.normalize(path.join(root, p));
-    if (!file.startsWith(root)) { res.writeHead(403); res.end(); return; }
+    const file = path.join(root, p);
+    if (!file.startsWith(root + path.sep)) { res.writeHead(403); res.end(); return; }
     fs.readFile(file, (err, buf) => {
       if (err) { res.writeHead(404); res.end('Not found'); return; }
       res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
       res.end(buf);
     });
   });
-  return new Promise(ok => srv.listen(port, () => ok({ port, close: () => new Promise(done => { srv.closeAllConnections?.(); srv.close(done); }) })));
+  return new Promise((ok, no) => { srv.once('error', no); srv.listen(port, () => ok({ port: srv.address().port, close: () => new Promise(done => { srv.closeAllConnections?.(); srv.close(done); }) })); });      // port 0 takes any free one
 }
 
 // An MQTT broker over WebSocket, the same protocol the public relays speak.
