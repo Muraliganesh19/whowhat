@@ -18,7 +18,7 @@ async function slowServer(browser, ctx, errs) {
     await p.route('**/api/health', async r => { const n = ++asked; if (n === 1) return r.abort(); if (n === 2) return r.fulfill({ status: 503, body: 'busy' }); await (answer || U.sleep(3500)); await r.continue().catch(() => {}); });
     await p.goto(url); return p;
   };
-  const h = await slow('host with a slow server', U.hostUrl(ctx)); await h.click('.mode.on [data-a=mode]');
+  const h = await slow('host with a slow server', U.hostUrl(ctx)); await h.click('.mode.on [data-a=mode]'); await U.choose(h);
   U.assert(await h.textContent('.netst') === 'Connecting…' && !await h.isVisible('#wifi-a'), 'setup says that it is connecting, and doesn’t ask for this computer’s address before the server has answered');
   const p = await slow('player with a slow server', U.playerUrl(ctx, await U.roomOf(h)));
   U.assert((await p.innerText('#stage')).includes('Connecting…'), 'a player sees that the page is connecting');
@@ -39,7 +39,7 @@ module.exports = {
     const wsBase = ctx.base.replace(/^http/, 'ws') + 'api/room/';
     const host = await U.newPage(browser, { viewport: { width: 1366, height: 768 } }, errs, 'host');
     await host.goto(U.hostUrl(ctx)); await U.sleep(800);
-    await host.click('.mode.on [data-a=mode]');
+    await host.click('.mode.on [data-a=mode]'); await U.choose(host);
     const room = await U.roomOf(host);
     U.assert(await U.until(async () => ONLINE.test(await host.textContent('.netst'))), 'host is connected to the room server');
 
@@ -59,12 +59,12 @@ module.exports = {
     const fake = await open(`${wsBase}${room}/ws?role=player&dev=intruder`);
     fake.send(JSON.stringify({ topic: 'in', m: { t: 'hi', team: 1, id: 'x1' } }));
     fake.send(JSON.stringify({ topic: 'host', m: { t: 'state', ts: 9e15, v: 'final', n: 2, mode: 'online', teams: [{ n: 'HACKED', c: '#000', s: 999 }, { n: 'HACKED', c: '#000', s: 999 }] } }));
-    for (let i = 0; i < 80; i++) fake.send(JSON.stringify({ topic: 'in', m: { t: 'buzz', team: 1, k: 'r1:0', id: 'b' + i } }));   // a flood, cut off by the rate limit
-    U.assert(await U.until(async () => /Shields\s*0\s*1 player/.test(await host.textContent('#board'))), 'host counts the second connection under its team');
+    for (let i = 0; i < 80; i++) fake.send(JSON.stringify({ topic: 'in', m: { t: 'buzz', team: 1, k: 'm:0', id: 'b' + i } }));   // a flood, cut off by the rate limit
+    U.assert(await U.until(async () => /Stunts\s*0\s*1 player/.test(await host.textContent('#board'))), 'host counts the second connection under its team');
     await U.sleep(800);
     U.assert(!(await player.textContent('body')).includes('HACKED'), 'fake game state from a player never reaches other players');
     fake.close(1000);
-    U.assert(await U.until(async () => !/Shields\s*0\s*1 player/.test(await host.textContent('#board'))), 'host sees the second connection leave');
+    U.assert(await U.until(async () => !/Stunts\s*0\s*1 player/.test(await host.textContent('#board'))), 'host sees the second connection leave');
 
     // The room falls asleep after about 10 quiet seconds and forgets the last state, so a returning player has to ask the host for it.
     const onWelcome = async () => (await player.textContent('.mirv')).includes('How tonight works');

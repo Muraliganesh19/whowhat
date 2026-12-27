@@ -4,7 +4,7 @@
 // Change how a room behaves here, not there. Those two only say how to reach a socket. dev/tests/room-rules.js plays the
 // same exchange against both.
 //
-// A room is a relay: the host publishes game state, and players send buzzes, bids and answers to the host. It belongs to
+// A room is a relay: the host publishes game state, and players send buzzes and answers to the host. It belongs to
 // the host that claimed it with a secret key, so players can't pretend to be the host.
 //
 // `net` is what the server lends us. The rules keep nothing about a socket themselves, because Cloudflare can drop this
@@ -16,7 +16,7 @@
 //   net.own(key, first)  the owner is here. first: the room had no owner yet, so store the key (may be a promise)
 
 const MAX_MSG = 256 * 1024;                     // the online mirror state is a few KB; anything huge is ignored
-const PLAYER_TYPES = new Set(['hi', 'buzz', 'bid', 'ans']);
+const PLAYER_TYPES = new Set(['hi', 'buzz', 'ans']);
 const RATE = 40, RATE_MS = 10000;               // 40 messages per 10 seconds per player is far more than any real player sends
 export const PING = 'ping', PONG = 'pong';      // the page's keep-alive. Each server answers it itself, without the rules.
 export const roomOf = path => (/^\/api\/room\/([A-Z]{4})\/ws$/.exec(path) || [])[1];   // the room code in a WebSocket address
@@ -85,7 +85,7 @@ export class RoomRules {
     const out = { t: m.t, id: typeof m.id === 'string' ? m.id.slice(0, 24) : '', dev: a.dev, team, need: m.need ? 1 : 0, sat: Date.now() };
     if (typeof m.k === 'string') out.k = m.k.slice(0, 12);
     if (m.t === 'hi' && typeof m.name === 'string') out.name = m.name.slice(0, 18);   // solo players join by name
-    if (Number.isInteger(m.a)) out.a = m.a;      // the price on the player's bid button, or the answer
+    if (Number.isInteger(m.a)) out.a = m.a;      // the answer
     if (m.t === 'ans' && Number.isInteger(m.ms)) out.ms = m.ms;   // how long the player took, by their own clock; the host limits it
     if (m.t === 'hi' && team !== a.team) this.net.remember(ws, { ...a, team });
     if (m.t === 'hi' && m.need && this.last) send([ws], this.last);

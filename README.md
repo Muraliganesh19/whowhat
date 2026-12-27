@@ -3,13 +3,11 @@
 A comic-book styled site of party games for game night. The home page is a grid of game cards. Each game lives in its own folder as plain web pages, with no build step. On Cloudflare, a small Worker adds one private room server per game. For people on one Wi-Fi, a small server on your own computer does the same (`npm run lan`). Anywhere else, the games fall back to free public relays.
 
 **Games**
-- **Trivia Night** (playable): four rounds of trivia with buzzers, then a mystery-card hero auction and a squad reveal.
-  - Solo or teams: 2 to 4 teams, or solo with 2 to 6 players, where each player is their own team.
-  - Genres: Marvel is playable. DC, Bollywood, Anime and Sitcoms are "Coming soon" placeholders.
+- **Cinephile** (playable): a movie quiz with buzzers. Whoever starts a game picks what to guess, the movie, the star, the dialogue or any mix of them, and then a genre: Marvel, DC, Bollywood, Hollywood, Anime or Sitcoms. For 2 to 4 teams, or solo with 2 to 6 players, where each player is their own team.
 - **Math Battle** (playable): everyone gets the same BODMAS sum, and the fastest correct answer wins the point. 1 to 12 players, or up to 6 around one screen.
 - **Fact or Fake** (playable): everyone sees the same claim and picks Fact or Fake. The simple, fun ones are worth 1 point. The hard ones come from the Scientist, the Expert, the Critic, the Historian and the Explorer, and are worth 2. 1 to 12 players, or up to 6 around one screen.
 - **Who Da Contri?** (playable): three pictures from one country, a famous person, a food and a famous thing. At first only the person is clear. Right on the person alone is worth 3 points, with the food 2, with all three 1, and a wrong pick costs 1. 1 to 12 players, or up to 6 around one screen.
-- **Coming soon** (placeholder cards only): Emoji Charades, Sketch Panic, Map Dash, Hum It, and Hero Auction as a standalone game.
+- **Coming soon** (placeholder cards only): Emoji Charades, Sketch Panic, Map Dash and Hum It.
 
 **Every game can be played three ways**
 - **Online:** everyone on their own phone or laptop, from anywhere.
@@ -29,7 +27,7 @@ Status as of December 2026: every playable game works end to end in all three wa
 - [How every game goes](#how-every-game-goes)
 - [Playing on the same Wi-Fi](#playing-on-the-same-wi-fi)
 - [The platform page and adding a game](#the-platform-page-and-adding-a-game)
-- [Trivia Night: how it plays](#trivia-night-how-it-plays)
+- [Cinephile: how it plays](#cinephile-how-it-plays)
 - [The quick games](#the-quick-games)
 - [Math Battle](#math-battle)
 - [Fact or Fake](#fact-or-fake)
@@ -38,7 +36,7 @@ Status as of December 2026: every playable game works end to end in all three wa
 - [State](#state)
 - [Networking: phones and online play](#networking-phones-and-online-play)
 - [Cloudflare: the room server](#cloudflare-the-room-server)
-- [Content: questions, auction and genres](#content-questions-auction-and-genres)
+- [Content: questions and genres](#content-questions-and-genres)
 - [Design system](#design-system)
 - [Tests](#tests)
 - [Deploying](#deploying)
@@ -74,7 +72,7 @@ It prints the address to open on this computer, http://localhost:4263, and the o
 npm run cf:dev
 ```
 
-`npm run cf:dev` runs local Cloudflare (Wrangler) at http://localhost:8787. That's the site plus the real room server, exactly as deployed. Open http://localhost:8787/trivia/ to start a game, and the same address with `?join` in another window as a player.
+`npm run cf:dev` runs local Cloudflare (Wrangler) at http://localhost:8787. That's the site plus the real room server, exactly as deployed. Open http://localhost:8787/cinephile/ to start a game, and the same address with `?join` in another window as a player.
 
 ```bash
 npm run dev
@@ -128,8 +126,11 @@ who-what/
 │   ├── quick.js         the engine of the quick games: setup, players, clock, rounds, scores and player screens
 │   ├── fonts/           the fonts, so the site doesn't need the internet for them
 │   ├── qrcode.js        QR code generator (qrcode-generator 1.4.4, MIT, vendored)
+│   ├── cinephile/
+│   │   ├── index.html   Cinephile: markup, styles, pictures and script
+│   │   └── questions.js the genres with their questions, and how a game picks them
 │   ├── trivia/
-│   │   └── index.html   Trivia Night: markup, styles and script
+│   │   └── index.html   the old address of Cinephile, which sends everyone on
 │   ├── math/
 │   │   ├── index.html   Math Battle: markup, styles and script
 │   │   └── questions.js the sums: patterns, answers and worked steps
@@ -152,10 +153,12 @@ who-what/
         ├── util.js
         ├── platform.js
         ├── flow.js
+        ├── cinephile-questions.js
+        ├── cinephile-setup.js
         ├── autopilot.js
         ├── local-game.js
         ├── online-game.js
-        ├── hidden-heroes.js
+        ├── no-spoilers.js
         ├── solo.js
         ├── math.js
         ├── math-one-screen.js
@@ -180,7 +183,7 @@ Every playable game goes through the same screens, so someone who has played one
 2. **The welcome screen:** the game in moving pictures, next to two tiles.
    - **Online:** **Start**, or **Join** with a room code.
    - **Local:** **One screen** or **Own devices**, or **Join** with a room code.
-3. **The setup screen:** a poster of the game with a badge that says which way was picked (**Change** goes back), then inviting players or typing names, settings, and how it plays. The **Start the game** button stays in sight at the bottom and says who has joined. When everyone uses their own device, it waits for the first player.
+3. **The setup screen:** a poster of the game with a badge that says which way was picked (**Change** goes back), then inviting players or typing names, settings, and how it plays. Cinephile asks two things before that, what to guess and the genre, and the poster gets a badge for each. The **Start the game** button stays in sight at the bottom and says who has joined. When everyone uses their own device, it waits for the first player.
 4. **The game:** the top bar has **Pause**, and **Invite** with the room code for people who come late. While it's paused, a yellow bar has **Resume** and **End game**.
 5. **The final scores:** who won, then **Play again** with the same players and settings, or **Change players or settings**.
 
@@ -199,7 +202,7 @@ Every playable game goes through the same screens, so someone who has played one
 | | |
 |---|---|
 | `welcome({slides, online, resume, over})` | The welcome screen. `slides` are the moving pictures: `[title, sentence, html]`. They must also make sense standing still, for people who turn motion off, and get smaller with their frame (`.sc`), in a short window and on a phone. In CSS, `cqh` is 1% of its height and `cqw` 1% of its width. |
-| `poster(mode, title, text, art)` | The poster, with the badge and **Change** |
+| `poster(mode, title, text, art, picked)` | The poster, with the badge and **Change**. `picked` adds a badge for everything else that was chosen on the way |
 | `joinBox({room, near, …})`, `openInvite()` | QR code, room code, link and connection, on the setup screen and behind **Invite**. `near` says the players are in the same room, so it shows the short address they can type. |
 | `mePanel()`, `meForm()` | "Are you playing too?", for the person at the game screen |
 | `goBar(who, noun, going, left)`, `freshBar(html)` | The bar with the Start button and the names of who is in. When a game is under way, it has **Continue the game** and **End game** instead. `who` is only the players who are connected right now, and `left` says that others were here before. `freshBar()` puts a new one in its place when somebody comes or goes. |
@@ -213,7 +216,7 @@ Every playable game goes through the same screens, so someone who has played one
 
 The top bar on a game's page needs the buttons `#b-hold` (Pause), `#b-ph` (Invite) and `#b-snd` (Sound). `--own` and `--dots` in the game's own `<style>` set its color.
 
-`shared.js` also looks after the keyboard on every game's page: a button that was clicked doesn't keep it, so Space and Enter still go to the game, and typing a letter doesn't open Firefox's search bar. Buttons where speed counts (buzz, bid, the number pad) work on `pointerdown`. Their `click` only counts when `onlyClick(e)` says that nothing else came with it, as from the keyboard or an aid for people who can't tap, so no press counts twice. When a press takes its own button off the screen, as Go does, the click that follows is dropped instead of pressing the button that has taken its place. And presses that quickly follow each other at one spot are a row, such as a double tap: all of them were meant for what was there when the first one came. So when a tap brings up a question, such as "Start a new game?", the rest of its row can't answer it. And when a tap closes a dialog, the rest of its row can't press what was under it.
+`shared.js` also looks after the keyboard on every game's page: a button that was clicked doesn't keep it, so Space and Enter still go to the game, and typing a letter doesn't open Firefox's search bar. Buttons where speed counts (buzz, an answer, the number pad) work on `pointerdown`. Their `click` only counts when `onlyClick(e)` says that nothing else came with it, as from the keyboard or an aid for people who can't tap, so no press counts twice. When a press takes its own button off the screen, as Go does, the click that follows is dropped instead of pressing the button that has taken its place. And presses that quickly follow each other at one spot are a row, such as a double tap: all of them were meant for what was there when the first one came. So when a tap brings up a question, such as "Start a new game?", the rest of its row can't answer it. And when a tap closes a dialog, the rest of its row can't press what was under it.
 
 ---
 
@@ -260,64 +263,62 @@ Each `GAMES` entry is `{id, name, col, blurb, tags, ready, href}`. The card art 
 4. Add or update its `GAMES` entry. Set `ready: true` and `href: '<game>/index.html'` once it's playable.
 5. Add it to `dev/tests/flow.js`, correct the numbers of playable and coming-soon games in `dev/tests/platform.js`, and add a test of its own in `dev/tests/`, listed in `dev/run-tests.js`.
 
-**Room codes:** the first letter says which game a code belongs to. Math Battle codes start with **M**, Fact or Fake codes with **F** and Who Da Contri? codes with **C**. Trivia Night has every other letter. `ROOM_GAMES` in `site/shared.js` holds the list, `newRoom(game)` makes codes that follow it, and `otherGame()` sends a player who opens a code on the wrong game's page to the right one, so every join box takes any code. Each letter leaves about 13,800 codes for its game.
+**Room codes:** the first letter says which game a code belongs to. Math Battle codes start with **M**, Fact or Fake codes with **F** and Who Da Contri? codes with **C**. Cinephile has every other letter. `ROOM_GAMES` in `site/shared.js` holds the list, `newRoom(game)` makes codes that follow it, and `otherGame()` sends a player who opens a code on the wrong game's page to the right one, so every join box takes any code. Each letter leaves about 13,800 codes for its game.
 
 **What the games share:** `shared.css` has the colors, type, top bar, panels, buttons, clock, dialogs, welcome screen, poster, invite box, final scores and player-screen basics. `shared.js` has `$`, `esc`, `btn`, `burst`, sound (`SFX`), both transports, room codes, the screens from the welcome to the final scores, `pickDev()`, `seatTag()`, `qrSvg()`, `toast`, `ask` and `confetti`. It is a plain script, so its names are visible to every page that loads it. The home page keeps its own styles and only uses the room-code helpers.
 
-Links between pages use explicit `index.html` paths (`trivia/index.html`, `../index.html`), so they work on any static host and in the claude.ai preview.
+Links between pages use explicit `index.html` paths (`cinephile/index.html`, `../index.html`), so they work on any static host and in the claude.ai preview.
 
 ---
 
-## Trivia Night: how it plays
+## Cinephile: how it plays
 
-About 40 minutes, for 2 to 4 teams (4 works best) or 2 to 6 solo players. The highest combined score across all four rounds wins.
+A movie quiz with buzzers, for 2 to 4 teams (4 works best) or 2 to 6 solo players. Whoever starts a game decides what it's about. After Online or Local, the setup screen has three steps:
+
+1. **What to guess:** the movie, the star, the dialogue, or any combination of them. Each one is a round of the game.
+2. **The genre:** Marvel, DC, Bollywood, Hollywood, Anime or Sitcoms. All the questions come from it.
+3. **The players:** teams or solo, their names, keys or the invite, and the clocks.
+
+The poster at the top shows what was picked so far, each with **Change**. In the middle of a game, changing the rounds or the genre starts a new one, so the page asks first. Names, keys and clocks can change without that.
+
+The rounds are always played in the same order, and the highest combined score wins. A game of movies or dialogues alone takes about 7 minutes, of stars alone 10, and of all three rounds 24.
+
+| Round | What happens | Points |
+|---|---|---|
+| Guess the Movie | 10 clues: emoji, a 3-word plot, or a place and year. 4 choices. | 3, plus 1 for the release year (no bonus when the year is in the clue) |
+| Guess the Star | 8 stars, 5 clue cards each, from hard to easy: an early role, another role, something good to know, the famous role, and the initials. A new card comes every 15 seconds. 6 choices. | 5, 4, 3, 2 or 1, depending on how many cards are showing |
+| Guess the Dialogue | 10 famous lines: which movie it's from, who said it, or how it ends. 4 choices. | 2, plus 1 for a second pick: where the line is from, or who says it when the question was the movie. A few lines have no second pick. |
+
+**Two genres are a little different.** Sitcoms asks for the show, so its first round is "Guess the Show". In Anime the stars are the characters, with their power, home, friends and trademark as clues.
 
 **The app is the host**
-- **It runs everything:** after **Start the game**, the app opens the buzzers, runs every clock, checks the answers, adds and takes off points, and moves on to the next screen by itself. If nobody touches anything, a game still reaches the final screen, in about 35 minutes.
-- **Answers are picked, not spoken:** the team that buzzes picks from choices on the screen, so the app can judge them. There are 4 choices in rounds 1 and 3, and 6 in round 2.
+- **It runs everything:** after **Start the game**, the app opens the buzzers, runs every clock, checks the answers, adds and takes off points, and moves on to the next screen by itself. If nobody touches anything, a game still reaches the final screen, in about 24 minutes with all three rounds.
+- **Answers are picked, not spoken:** the team that buzzes picks from choices on the screen, so the app can judge them.
 - **The person at the game screen can play too:** when everyone is on their own device, the "Are you playing too?" panel on the setup screen gives them a team, or a solo spot, on that same screen.
 - **What people can still do:** **Pause** stops every clock, **End game** makes the scores so far the final ones, and → (or the skip button) cuts a wait short. Nobody can change a score or judge an answer.
 - **Keep that tab open and in front:** the game runs in the browser tab that started it.
 
-**Solo or teams** (chosen on the setup screen)
+**Solo or teams** (chosen in step 3)
 - **Teams:** players pick one of the teams on their phone. Any number of people can share a team.
-- **Solo:** there are no teams to pick. Each player types a name on their own phone or laptop and gets their own score, buzzer and coins. On one screen, names can also be typed in on the setup screen for people who use the keyboard. The rules below say "team", and in solo that means one player.
-- **Joining late:** a new solo player can join at any time until the auction is dealt. Someone who lost their phone gets their spot back by typing the same name on another one.
-- **Limits:** solo stops at 6 because the auction only has enough heroes for 6 squads. Switching between solo and teams starts a new game.
+- **Solo:** there are no teams to pick. Each player types a name on their own phone or laptop and gets their own score and buzzer. On one screen, names can also be typed in on the setup screen for people who use the keyboard. The rules below say "team", and in solo that means one player.
+- **Joining late:** a new solo player can join at any time, as long as there is a free spot. Someone who lost their phone gets their spot back by typing the same name on another one. Around one screen, whoever joins with a phone during the game gets a new spot, because somebody can be playing with a key on one that has no name yet.
+- **Limits:** solo stops at 6, because there are six colors and six buzz keys. Switching between solo and teams starts a new game.
 
-**Buzzer rules for rounds 1 to 3**
+**Buzzer rules**
 - The first team to buzz gets 10 seconds to pick an answer from the choices.
-- A right answer earns that question's points. In rounds 1 and 3, the team then gets one bonus pick for 1 more point. A wrong bonus pick costs nothing.
+- A right answer earns that question's points. If there is a bonus, the team then gets one more pick for 1 more point. A wrong bonus pick costs nothing.
 - A wrong answer, or running out of time, costs 1 point and locks that team out of the question. Everyone else can buzz again, with the wrong choice crossed out and at least 5 seconds on the clock.
-- If nobody gets it within 20 seconds, or only one choice is left, the answer is shown and nobody scores.
+- If nobody gets it within 20 seconds, or by the end of the last card about a star, the answer is shown and nobody scores. The same goes when only one choice is left, or when every team is out. On their own devices, a team that nobody plays for doesn't keep the others waiting.
 
-| Round | What happens | Points |
-|---|---|---|
-| 1. Guess the Movie | 10 clues: emoji, 3-word plot, or place and year | 3, plus 1 for the release year (no bonus when the year is in the clue) |
-| 2. Guess the Character | 8 characters, 5 clue cards each: weapon, home, team, signature trait, actor's first name. Each card has its own 15-second clock. | 5, 4, 3, 2 or 1, depending on how many clues were showing. A wrong pick locks the team out for the rest of that character. |
-| 3. Guess the Dialogue | 10 lines: who said it, which movie, or finish the line | 2, plus 1 for the bonus pick: the movie, or who says it when the question was the movie |
-| Break | 5-minute timer and standings | |
-| 4. Hero Auction | Teams bid coins on mystery color cards to build a 4-hero squad, then the squads are revealed | 15, 10, 6, 3, 1, 0 by squad power |
+**Which questions a game gets:** `CINE.draw()` starts with questions this browser hasn't had yet, avoids two about the same movie, and mixes the kinds of clue. The ones it has had are kept under `who-what-cinephile-seen`. Every genre has enough for two games before anything comes back, and then the ones from longest ago come first.
 
-**Auction rules**
-- **Start:** each team has 30 coins and needs 4 heroes.
-- **Lots:** there are teams × 4 lots, one of them a gray wild card placed mid-round. Each lot shows only a color.
-- **Bidding:** an open auction going up 1 coin at a time. The 10-second clock resets after every bid.
-- **Spending guard:** a team must keep 1 coin for each empty slot, so the highest it can bid is `coins − (empty slots − 1)`.
-- **Leftovers:** empty slots at the end get random unclaimed heroes for free.
-- **Reveal:** fill free slots, flip each team, draw the wild card hero, announce synergy pairs (+3 each), then rank by power. Ties go to the team with more coins left. Teams still tied share the place.
-
-**Defaults the original plan didn't cover**
-- **5–6 solo players:** these add five more heroes, plus two synergy pairs that only apply when those heroes are in play.
-- **Lower places:** 5th place gets 1 point and 6th gets 0.
-
-**Waits between screens** are in `PACE`, in seconds: rules 45, round intro 20, get ready 3, answer shown 7, round scores 12, break 300, before the deal 45, before each lot 3, after each lot 4, each reveal step 5. The question, answer, clue and bid clocks are set on the setup screen.
+**Waits between screens** are in `PACE`, in seconds: rules 45, round intro 20, get ready 3, answer shown 7, round scores 12. After the last question of the last round, the game goes straight to the final scores. The question, answer and clue clocks are set on the setup screen.
 
 **On one screen,** teams buzz with their key, by tapping their name, or with a phone: **Phone buzzers** shows a code that turns phones into buzzers.
 
 **Keyboard**
-- **One screen:** team buzz keys default to Q, P, Z, M, G and J. 1 to 6 picks an answer, Space pauses and → skips a wait.
-- **Own devices, online or on the Wi-Fi:** Space or Enter buzzes and bids for your own team, 1 to 6 picks an answer, and → on the game screen skips a wait. Pause is a button on that screen.
+- **One screen:** team buzz keys default to Q, P, Z, M, G and J. 1 to 6 picks an answer, so those can't be buzz keys. Space pauses and → skips a wait.
+- **Own devices, online or on the Wi-Fi:** Space or Enter buzzes for your own team, 1 to 6 picks an answer, and → on the game screen skips a wait. Pause is a button on that screen.
 
 ---
 
@@ -327,7 +328,7 @@ Math Battle, Fact or Fake and Who Da Contri? take about 5 minutes, for 1 to 12 p
 
 **On everyone's own device** (Online, or Local with own devices), players scan the QR code or enter the room code, then type a name. The person at the game screen can join in from there. There is one try per question. When everyone has had theirs, the question ends. On the room servers it also ends 3 seconds after the last one still thinking has left. Someone who only reloads the page is back before that.
 
-**Keyboard on the game screen:** → skips a wait, and on one screen Space pauses, as in Trivia Night.
+**Keyboard on the game screen:** → skips a wait, and on one screen Space pauses, as in Cinephile.
 
 **Late presses don't count.** A buzz or a pick in the first half second of a question was meant for the one before, and so was the rest of a quick row of clicks, such as the second half of a double click. An answer that has just come up can't be skipped for half a second either. Otherwise such a press could answer a question that nobody has read, skip an answer that nobody has seen, or start a new game over the final scores.
 
@@ -353,7 +354,7 @@ Everyone sees the same sum, and the fastest correct answer wins the point. It is
 **Around one screen,** for up to 6 players
 - **Buzz, then type:** whoever knows the answer presses their own key (Q, P, Z, M, G and J) or taps their name. The sum is covered, and they have 3 seconds to type the answer. What has been typed by then counts, also without pressing Go.
 - **Right:** 1 point, and on to the next sum. **Wrong, or nothing typed:** 1 point off, and that player sits the sum out. The others go on, with at least 5 seconds on the clock.
-- **Why it's like that:** buzzing early and working it out afterwards shouldn't pay. The short time, the covered sum and the lost point see to that, and Trivia Night's buzzers cost a point too. Presses in the first half second are ignored, because they were meant for the sum before.
+- **Why it's like that:** buzzing early and working it out afterwards shouldn't pay. The short time, the covered sum and the lost point see to that, and a wrong answer in Cinephile costs a point too. Presses in the first half second are ignored, because they were meant for the sum before.
 - **Alone:** no buzzing, just the number pad. The final screen says how many were right.
 - **Nothing moves:** the sum, the buzzers and the number pad fit the window without scrolling, from a phone to a TV, and every buzzer keeps its place for the whole game. People tap them without looking.
 
@@ -426,36 +427,34 @@ It gets the new photos from Wikimedia Commons, cuts them to size, and writes `si
 
 ## How the code is organized
 
-This section covers Trivia Night. Everything is in `site/trivia/index.html`, in this order:
+This section covers Cinephile. The questions are in `site/cinephile/questions.js` (see [Content](#content-questions-and-genres)). Everything else is in `site/cinephile/index.html`, in this order:
 
 1. `<style>`: all CSS, written as flat rules. See [Design system](#design-system).
 2. Static markup: top bar (`#top`, `#nav`, tools), `#stage` (views render here), `#board` (team chips), `#modal`, `#toast`.
-3. `qrcode.js` and `shared.js`, both from the folder above. The helpers, sound, networking and dialogs, and what every game shows from the welcome screen to the final scores, are in `shared.js`.
+3. `qrcode.js` and `shared.js`, both from the folder above, and `questions.js`. The helpers, sound, networking and dialogs, and what every game shows from the welcome screen to the final scores, are in `shared.js`.
 4. One `<script>` wrapped in `{ … }`, with these sections (search for the `/* ---------- name ---------- */` comments):
 
 | Section | What's in it |
 |---|---|
-| game content | `R1`, `R2`, `R3` questions, `STAGES`, `ROUND` config, auction data (`COL`, `BASE`, `EXTRA`, `WILD`, `SYN`, `APTS`), `GENRES`, `HERO` lookup, team defaults, `PLAN` (running order) |
-| helpers | `bgOf` (card color fill), `lotColor`, `total`, `active`, `seatName`. In `shared.js`: `$`, `esc` (HTML-escape), `shuffle`, `btn()`, `burst()` (comic starburst SVG) |
-| state | `S` (the game), `fresh()`, `save()`/`load()` (localStorage), `commit(fn)` (mutate, save, render) |
-| clocks | `C.main` (question or bid), `C.ans` (picking an answer) and `C.flow` (the wait before the app moves on), with `cStart`, `cPause`, `cResume`, `cStop`, and `paintClocks()` on a 100 ms interval. They live outside `S`. |
-| sound (`shared.js`) | Web Audio tones in `SFX` (buzz, right, wrong, tick, gavel, fanfare…) |
+| the rounds | `FMTS` (the rounds, in the order they are played), `ROUND` (their points and about how long they take), `rounds()` (the ones this game has), `cfg(round)` (what a round is called and how it works, in the words of the genre), `lengthOf()`, team defaults |
+| helpers | `total`, `active`, `seatName`. In `shared.js`: `$`, `esc` (HTML-escape), `shuffle`, `btn()`, `burst()` (comic starburst SVG) |
+| pictures | `PIC` (the pictures on the three cards of step 1), `clapper()`, `filmStrip()`: drawn as inline SVG |
+| state | `S` (the game), `fresh()`, `save()`/`load()` (localStorage), `before()` (what stays from a Trivia Night save), `commit(fn)` (mutate, save, render), `seen()` and `had()` (the questions this browser has had) |
+| clocks | `C.main` (the question, or the next clue about a star), `C.ans` (picking an answer) and `C.flow` (the wait before the app moves on), with `cStart`, `cPause`, `cResume`, `cStop`, and `paintClocks()` on a 100 ms interval. They live outside `S`. |
+| sound (`shared.js`) | Web Audio tones in `SFX` (buzz, right, wrong, tick, fanfare…) |
 | phones: MQTT client (`shared.js`) | `mqttClient()`, a minimal MQTT 3.1.1-over-WebSocket client, and `relay()`, which connects to two brokers at once and drops duplicates |
-| phones: the game screen side | `netStart`/`netStop`, `bcast()` (publish state), `hostMsg()` (handle buzz, answer, bid, hi), `phoneState()`, `mirrorState()`, the join panel |
+| phones: the game screen side | `netStart`/`netStop`, `bcast()` (publish state), `hostMsg()` (handle buzz, answer, hi), `phoneState()` (what players get), the join panel, solo seats |
 | phones: the player side | `phoneBoot`, `phoneJoin`, `phoneRender` (compact buzzer for one screen), `phInfo` (what a player can do right now: a button, or answers to pick from), `cleanMirror` + `mirrorRender` (full game view for own devices), player key and tap handlers |
 | small UI (`shared.js`) | `toast`, `modal`, `ask` (confirm dialog), `confetti` |
-| navigation | `go(view)`, `resume()`, `finish()` (to the final scores), `anew(view)` (another game with the same players), `inProgress()`, `stopClocks()` |
-| the app runs the game | `PACE` (how long each wait is), `beat()` (the wait that is on now and what follows it), `auto()` (starts the clock each moment needs, before every redraw), `skip()`, `hold()` (pause), `stayAwake()` |
-| playing from the game screen | `mySeat()`, `myBar()`: the buzzer, choices and bids of the person at the game screen, when everyone is on their own device |
-| rounds 1–3 | `qBegin`, `qStart`, `buzz`, `choices` and `rightOf` (what can be picked, and what is right), `pick` (judges and scores), `endQ`, `timeUp`, `qNext`, `stageUp` (round 2) |
-| auction | `auDeal`, `auOpen`, `auBid`, `auClose`, `auNext` |
-| reveal | `buildReveal` (random fills, wild draw and synergies are decided up front), `rvNext` (step machine), `award`, `drawAnim` |
-| views | one function per view, returning an HTML string: `homeView`, `setupView`, `rulesView`, `qView`, `breakView`, `auView`, `rvView`, `finalView`, plus the reel pictures of the welcome screen (`demoSlides`) and the `VIEWS` map |
-| render | `board()` and `render()`, which redraws `#stage` and `#board` and calls `bcast()` |
-| actions | the `A` map of click actions (`data-a="…"` on buttons), and keyboard and input handlers |
-| boot | starts in player mode if the URL has `?room=` or `?join`. Otherwise it loads the saved game and always opens on the welcome screen, with a Continue button when a game is in progress. Then `takeCharge()` connects it, unless another tab runs the game. |
+| navigation | `go(view)`, `resume()`, `toStep(n)` (another step of the setup), `anew(view)` (another game with the same players and other questions), `finish()` (to the final scores), `inProgress()`, `stopClocks()` |
+| the app runs the game | `PACE` (how long each wait is), `beat()` (the wait that is on now and what follows it), `auto()` (starts the clock each moment needs, before every redraw), `skip()`, `hold()` (pause) |
+| playing from the game screen | `mySeat()`, `myBar()`: the buzzer and choices of the person at the game screen, when everyone is on their own device |
+| playing a round | `itemOf` (a question with its answer), `shownOf` (as much of it as everyone may see by now), `choices` and `rightOf` (what can be picked, and what is right), `qBegin`, `qStart`, `stageUp` (the next clue about a star), `buzz`, `pick` (judges and scores), `endQ`, `timeUp`, `qNext` |
+| views | one function per view, returning an HTML string: `homeView`, `setupView` (with `roundStep`, `genreStep` and `playerStep`), `rulesView`, `qView` (with `introView` and `endView`), `finalView`, plus the reel pictures of the welcome screen (`demoSlides`), the `VIEWS` map, `board()`, and `render()`, which redraws `#stage` and `#board` and calls `bcast()`. After every redraw `follow()` brings what is new into sight on a small screen (the newest clue, the choices, the answer), and `aloud()` says it to a screen reader. |
+| actions | the `A` map of click actions (`data-a="…"` on buttons), adding and removing players, and keyboard and input handlers. The second half of a double click, or of a number pressed twice, does nothing on what the first half brought up: `calm()` and `first` see to that. |
+| boot | starts in player mode if the URL has `?room=` or `?join`. Otherwise it loads the saved game, puts it right with `mend()`, and always opens on the welcome screen, with a Continue button when a game is in progress. Then `takeCharge()` connects it, unless another tab runs the game. |
 
-**Views:** `home`, `setup`, `rules`, `r1`, `r2`, `r3`, `break`, `r4`, `reveal`, `final`.
+**Views:** `home`, `setup`, `rules`, `movie`, `star`, `dialogue`, `final`.
 
 **How it runs itself:** every change redraws the page, and `render()` calls `auto()` first. `auto()` looks at `S`, works out which clock this moment needs and starts it if it isn't running. When a clock runs out it changes `S`, which redraws, which starts the next clock. Nothing about the flow is stored apart from `S`, so a reload carries on from the same place. To add a step, give it a line in `beat()` and a time in `PACE`. Never add a step that waits for a person.
 
@@ -463,38 +462,39 @@ This section covers Trivia Night. Everything is in `site/trivia/index.html`, in 
 
 **Player pages:** `?room=ABCD` joins that room, and `?join` shows a room-code form. The page that runs the game builds the join link and QR code from its own address.
 
+**The old address:** Cinephile used to be Trivia Night, in `site/trivia/`. A small page there sends everyone on, with the room code, so old links and QR codes still work.
+
 ---
 
 ## State
 
-`S` is plain JSON, saved to localStorage under `marvel-trivia-night-v1` after every change. The key predates the rename and is kept so saved games still load.
+`S` is plain JSON, saved to localStorage under `who-what-cinephile-v1` after every change.
 
 ```js
 S = {
-  v: 1, auto: 1, view, resume,         // auto: saved by the version without a host. resume: view to go back to from home
-  mode: 'online' | 'wifi' | 'local', genre: 'marvel',     // own devices anywhere, own devices on one Wi-Fi, or one screen
+  view, step, resume,                  // step: where the setup is, 1 to 3. resume: view to go back to from home
+  mode: 'online' | 'wifi' | 'local',   // own devices anywhere, own devices on one Wi-Fi, or one screen
+  fmts: ['movie','star','dialogue'],   // what to guess: one, two or all three of these
+  genre: 'marvel',                     // the id of a genre in questions.js, or '' until one is picked
   solo,                                // true: every entry in teams is one player
-  n,                                   // how many are in play: 2–4 teams, or 2–6 solo players
-  teams: [ { name, color, key, dev, s: { r1, r2, r3, r4 } } × 6 ],   // only the first n are used; dev: the solo player's device id
+  n,                                   // how many are in play: 2 to 4 teams, or 2 to 6 solo players
+  teams: [ { name, color, key, dev, s: { movie, star, dialogue } } × 6 ],   // only the first n are used. dev: the solo player's device id
   tn,                                  // team names, kept while in solo
-  set: { q, a, stage, bid, coins },    // clock seconds and auction coins
-  room, phones,                        // 4-letter room code; phone buzzers on or off
+  set: { q, a, stage },                // clock seconds: a question, picking an answer, each clue about a star
+  room, hostKey, phones,               // 4-letter room code and the key that goes with it. phones: phone buzzers on or off
   you, dev,                            // own devices: the person at the game screen, their team, or their device id in solo
-  q: { r1, r2, r3: { i, ph, buzz, locked:[], win, got, bonus, st, timeout, opts:[], tried:[] } },
-     // ph: intro → ready → open ⇄ buzz → (bonus) → done … → end ; st = round 2 clue stage 1–5
+  q: { movie, star, dialogue: { ids:[], i, ph, buzz, locked:[], win, got, bonus, st, timeout, opts:[], tried:[] } }
+     // ids: the questions of this round, as places in the genre's list. i: which one is on
+     // ph: intro → ready → open ⇄ buzz → (bonus) → done … → end ; st = how many clues about the star are showing, 1 to 5
      // opts: the choices on screen, shuffled. tried: the wrong ones already picked
-  au: { lots:[{h}|{w:1}], i, ph, bids:[{t,a}], coins:[], own:[[lotIndex]], res:[{t,p}|null] } | null,
-     // ph: ready → open → sold | unsold … → done
-  rv: { sq:[[{h,free}|{w:1}]], st, flipped, wild, wo, syn:[{t,a,b}], shown, drawn, ranks } | null
-     // st: squads → fill → flip → wild → syn → rank
 }
 ```
 
 - **Changing state:** every change goes through `commit(() => { … })`. That keeps saving and rendering in one place, and rendering is what keeps the game moving.
-- **Old saves:** a game saved before December 2026, when a person was the host, has no `auto`. `start()` brings it up to date: the answer clock goes from 5 to 10 seconds, and a buzz that was waiting to be judged goes back to open buzzers.
-- **Team count:** changing it resets the auction and clears every team's `r4` points.
+- **Old saves:** from a save of Trivia Night (`marvel-trivia-night-v1`), `before()` keeps the players, their keys and the clocks. The game itself can't go on, because it had other rounds. It gets a new room, because the old page can still be open in another tab, with the old game in the old room. `mend()` does the same when the questions of a saved game no longer exist.
+- **Team count:** it can change in the middle of a game. `reseat()` then makes sure that no missing team is still picking an answer or locked out.
 - **Solo seats:** `takeSeat()` gives a device the first empty seat, or a new one, and `dropPlayer()` removes one and moves the others up.
-- **Buzz keys:** `fixKeys()` keeps all six keys different, including those of teams not in play yet.
+- **Buzz keys:** `fixKeys()` keeps all six keys different, including those of teams not in play yet, and none of them a number that picks an answer.
 - **Clocks:** these are deliberately not in `S`. After a reload, `auto()` starts the current one again from the top. Pausing isn't saved either.
 - **claude.ai preview:** `window.claude.hot` is only used by that copy, to keep state across republishes. It does nothing on Netlify.
 
@@ -502,7 +502,7 @@ S = {
 
 ## Networking: phones and online play
 
-This is written for Trivia Night. The quick games use the same transports, topics and `hi` message, with their own `state` (marked `g: 'math'`, `g: 'fact'` or `g: 'contri'`) and only `ans` as the player's move. On the public relays they also republish every 2 seconds while a question is open, because a lost message would matter more there. A player's page sends its answer again every 1.5 seconds until the game has it, in case the connection was down.
+This is written for Cinephile. The quick games use the same transports, topics and `hi` message, with their own `state` (marked `g: 'math'`, `g: 'fact'` or `g: 'contri'`) and only `ans` as the player's move. On the public relays they also republish every 2 seconds while a question is open, because a lost message would matter more there. A player's page sends its answer again every 1.5 seconds until the game has it, in case the connection was down.
 
 There are two transports with the same interface, so game code doesn't care which one is in use:
 
@@ -516,32 +516,31 @@ BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'
 **How messages flow**
 - **Both relays at once:** every client connects to both and publishes to both. Each message carries a random `id`, and the receiver drops the second copy. If one relay is down, the game keeps working. This failover was tested by killing and restarting relays mid-game.
 - **Override:** `?broker=url1,url2` replaces the list, which is how the local relays are used.
-- **Topics:** `mtn-trivia/v1/<ROOM>/host` (the page that runs the game → players, retained so a new phone gets the latest state at once) and `mtn-trivia/v1/<ROOM>/in` (players → that page).
+- **Topics:** `mtn-trivia/v1/<ROOM>/host` (the page that runs the game → players, retained so a new phone gets the latest state at once) and `mtn-trivia/v1/<ROOM>/in` (players → that page). The names in front are from the first version of the site.
 
 | Message | Direction | Fields |
 |---|---|---|
-| `state` | host → players | `ts` (increasing; players ignore older ones), `v` (view), `n`, `teams:[{n,c,s}]`, `mode`, `clk`/`aclk`/`fclk` (snapshots of the three clocks), `hold` (1 while paused), `held` (1 while a game waits behind the welcome or setup screen), `b` (changes when the game screen is reloaded), `q` (round info, clue once shown, choices after a buzz, answer once done), `au` (current lot color, top bid, coins, squad colors), and when everyone is on their own device `full` (see below) |
+| `state` | host → players | `ts` (increasing; players ignore older ones), `v` (view), `n`, `teams:[{n,c,s}]`, `mode`, `clk`/`aclk`/`fclk` (snapshots of the three clocks), `hold` (1 while paused), `held` (1 while a game waits behind the welcome or setup screen), `b` (changes when the game screen is reloaded), `q` (which question of which round, the clue once it's shown, the choices after a buzz, the answer once it's over), and when everyone is on their own device `full` (see below) |
 | `hi` | player → host | `dev` (device id), `team`, `need` (1 asks the host to resend state), and in solo `name` (asks for a seat, or renames the player) |
-| `buzz` | player → host | `dev`, `team`, `k` (`r1:3` style key of the question the player saw) |
-| `bid` | player → host | `dev`, `team`, `k` (`r4:5` style lot key), `a` (the amount on the player's button) |
-| `ans` | player → host | Trivia Night: `dev`, `team`, `k` (`r1:3:buzz` or `r1:3:bonus`), `a` (which choice, counted from 0). Quick games: `dev`, `k` (which game and question), `a` (the answer: a number in Math Battle, 1 for fact or 0 for fake in Fact or Fake, and which choice, counted from 0, in Who Da Contri?), `ms` (how long the player took) |
+| `buzz` | player → host | `dev`, `team`, `k` (which question the player saw: the first letter of the round and a number, such as `m:3`) |
+| `ans` | player → host | Cinephile: `dev`, `team`, `k` (`m:3:buzz` or `m:3:bonus`), `a` (which choice, counted from 0). Quick games: `dev`, `k` (which game and question), `a` (the answer: a number in Math Battle, 1 for fact or 0 for fake in Fact or Fake, and which choice, counted from 0, in Who Da Contri?), `ms` (how long the player took) |
 
 - **Solo:** `state` also has `solo`, `closed` (no free seat) and, for each player, `d`: a short hash of their device id, which is how a phone finds its own seat. The host goes by `dev` and ignores `team`, so on the room server nobody can buzz or answer for someone else. Each browser tab counts as its own device (`pickDev()`).
-- **Stale actions:** the host ignores a buzz, answer or bid whose `k` doesn't match the current question or lot, so a late message can't land on the next one. It also ignores a bid whose `a` is no longer the next price, so when two teams tap at once, the slower one sees the new price instead of paying more than it agreed to.
+- **Stale actions:** the host ignores a buzz or an answer whose `k` doesn't match the current question, so a late message can't land on the next one. When two teams buzz at once, the first one to arrive counts, and the other one sees who was faster.
 - **Heartbeats:** the host republishes every 10 seconds. Players say hi every 15 seconds, and at once when `b` shows that the game screen has been reloaded. A phone counts as joined if it was heard from in the last 45 seconds. A player page that hears nothing from the host for 25 seconds says so. None of this applies to the room server, which reports joins, leaves and a lost host itself.
 
 **What player screens show**
-- **One screen:** the player page shows a compact buzzer, built from `state.q` and `state.au`.
-- **Own devices, online or on the Wi-Fi:** the host also sends `full`, from `mirrorState()`: a cut-down copy of `S`. The player page checks and rebuilds it with `cleanMirror()`, then renders the host's own view functions read-only, with the Pause and skip buttons left out, plus a sticky action bar. The bar always shows the clock, and in the auction it shows every team's coins, your squad and your highest possible bid.
+- **One screen:** the player page shows a compact buzzer, built from `state.q`.
+- **Own devices, online or on the Wi-Fi:** the host also sends `full`: which screen is on, the players with their scores, the rounds, the genre and the clocks. The player page checks all of it, makes an `S` of its own out of it with `cleanMirror()`, and draws that with the host's own view functions, read-only and without the Pause and skip buttons. A bar at the bottom always has the scores, the clock and what the player can do.
 
 **Privacy and safety**
-- **Hidden heroes:** `mirrorState()` sends lots as colors only, `{c}`. Reveal cards include a hero name only once that team is flipped, and the wild hero only once drawn. Players never receive a hero before it's shown, and the `hidden-heroes` test checks this.
+- **Nothing before its time:** `shownOf()` decides how much of a question goes out: no clue before the buzzers open, only the clues about a star that are already showing, and the answer only once it's on the game screen. The list of questions is never sent. The `no-spoilers` test records everything a player receives and checks this.
 - **Untrusted input:** anyone with the room code can publish to the room, so everything from the relay is treated as untrusted. Text goes through `esc()`, colors through `safeC()`, numbers are coerced, and `cleanMirror()` rebuilds the mirrored state field by field.
 - **Which choice is right** isn't sent until the answer is shown: players get the choices, and the page that runs the game checks the pick.
-- **Questions in the source:** the questions and answers are in the page itself, so a determined player could read them. Moving content onto a server fixes this (see [Roadmap](#roadmap)).
+- **Questions in the source:** the questions and answers are in `questions.js`, which every player's page loads too, so a determined player could read them. Moving content onto a server fixes this (see [Roadmap](#roadmap)).
 
 **Other limits**
-- **Fairness in Trivia Night:** a buzz is credited when it reaches the page that runs the game. The person playing on that page has no delay, so they win near-ties. Between two other players, a near-tie goes to the faster connection.
+- **Fairness in Cinephile:** a buzz is credited when it reaches the page that runs the game. The person playing on that page has no delay, so they win near-ties. Between two other players, a near-tie goes to the faster connection.
 - **Blocked networks:** some strict networks, like offices and hotels, block ports 8084 and 8884. Keyboard keys and taps still work there.
 
 ---
@@ -556,7 +555,7 @@ BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'
 
 **What a room does**
 - **Host-owned rooms:** the host connects with `role=host&key=<S.hostKey>`. The first key to arrive claims the room code, stored in the object's storage. A different key gets the socket closed with code **4003**, and the game then picks a new room code by itself. Players can't pose as the host.
-- **Relaying:** host messages on topic `host` go to every player, and the latest one is kept in memory for players who join later. Player messages on topic `in` (`hi`, `buzz`, `bid`, `ans`) are rebuilt from known fields only and forwarded to the host. Each forwarded message is stamped with the connection's device id (so it can't be faked) and `sat`, the server's arrival time, ready for fair buzzing.
+- **Relaying:** host messages on topic `host` go to every player, and the latest one is kept in memory for players who join later. Player messages on topic `in` (`hi`, `buzz`, `ans`) are rebuilt from known fields only and forwarded to the host. Each forwarded message is stamped with the connection's device id (so it can't be faked) and `sat`, the server's arrival time, ready for fair buzzing.
 - **Presence** (topic `sys`): the host gets a `roster` of connected players when it joins and a `bye` when one leaves. A phone that is already back on a new connection when its old one closes hasn't left. Players get `{t:'host', on}` when the page that runs the game connects or drops. That replaces the timed heartbeats used on the public relays, so a quiet room sends nothing at all.
 - **Staying in the free plan:**
   - The Hibernation API lets a room sleep between messages.
@@ -565,42 +564,40 @@ BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'
   - A room's stored key is deleted after two weeks with no connections.
 - **Limits:** messages over 256 KB are ignored. Each player can send at most 40 messages per 10 seconds.
 
-**Free-plan budget:** about 100,000 requests a day (20 incoming WebSocket messages count as 1, outgoing ones are free) and 13,000 GB-seconds of room time a day. A room that's busy for a whole 40-minute game uses about 310 GB-seconds, so roughly 40 full games a day fit for free, whether a game has 10 players or 500. Idle rooms cost nothing. Past that, Cloudflare's paid Workers plan is $5 a month.
+**Free-plan budget:** about 100,000 requests a day (20 incoming WebSocket messages count as 1, outgoing ones are free) and 13,000 GB-seconds of room time a day. A room that's busy for a whole 25-minute game uses about 190 GB-seconds, so more than 60 such games a day fit for free, whether a game has 10 players or 500. Idle rooms cost nothing. Past that, Cloudflare's paid Workers plan is $5 a month.
 
 ---
 
-## Content: questions, auction and genres
+## Content: questions and genres
 
-All current content is Marvel, in the **game content** section:
+Cinephile's questions are in `site/cinephile/questions.js`: 418 in six genres, and every genre has at least 22 clues for movies, 18 stars and 24 lines. The top of the file says what is in a line.
 
-- `R1`, `R2` and `R3` entries also need `o`, the wrong choices: 3 in rounds 1 and 3, and 5 in round 2. Pick ones that are clearly wrong, because the app accepts only one.
-- `R1`: `{type, clue, a, y, nb?}`. `nb: 1` means the year is in the clue, so there's no year bonus.
-- `R2`: `{a, c:[5 clues]}`, in `STAGES` order.
-- `R3`: `{type, line, a, who, movie}`, where `type` is `Who said it?`, `Which movie?` or `Finish the line`. `b` holds the 3 wrong choices for its bonus pick.
-- `BASE`: `[name, power, colorKey]`. `EXTRA` holds the heroes added for 5–6 solo players. `WILD`: `[name, power]`. `SYN`: `[heroA, heroB]` pairs.
-- `COL`: color keys mapped to a label and one or two fills (two-color cards are split diagonally).
+**To add a question,** add a line to a genre, in one of these forms, and then run `npm test -- cinephile-questions cinephile-setup`. That takes less than a minute and says what's wrong, also when a word is too long for a button on a small phone.
 
-`GENRES` lists the genre tiles, each `{id, name, ready, col, blurb}`. Only `marvel` has `ready: true`. `genreOf()` returns the selected genre and falls back to Marvel. The genre currently only changes the label: the game always uses the Marvel constants above.
+| Round | Kinds of line |
+|---|---|
+| Guess the Movie (`movies`) | `emoji`, `plot` (exactly three words) or `place` (a place and the year) |
+| Guess the Star (`stars`) | `star`: the name, four clues from hard to easy, five wrong names. The game makes the fifth clue, the initials. |
+| Guess the Dialogue (`lines`) | `which` (which movie?), `said` (who said it?) or `ends` (finish the line). The last three choices are for the second pick, and without them there is none. |
 
-**To make a genre playable**, refactor the content into packs:
+- **Every movie that's named has its year in `films`** at the top of its genre. The year bonus and the years behind the names come from there.
+- **Only one choice may be right,** because the app accepts only one. Ask of each wrong one whether it fits as well: another film with that place, another actor in that role, another character who says that line. The questions were checked for this against web sources in December 2026, as were the years and the quotes. Check new ones too.
+- **The line and the first answer are on screen during the second pick,** so they may not give that away. When someone's name is also in the title, as with Thor and Thor: Ragnarok, a wrong choice needs that name as well. Or ask for the end of the line, or leave the second pick out.
+- **Clues about a star go from hard to easy,** and none gives away a later one. No wrong name may have the same initials.
+- **Stars are people,** so stick to their work and to well-known, friendly facts.
+- **Text and emoji only.** No flags, because Windows shows those as letters. Type ’ and “ ”, because an ordinary ' ends the text too early.
 
-1. Move `R1`, `R2`, `R3`, `BASE`, `EXTRA`, `WILD`, `SYN` (and optionally round titles like "Hero Auction") into a pack object, e.g. `PACKS.marvel = { r1, r2, r3, base, extra, wild, syn, labels }`.
-2. Point `ROUND[v].data`, `heroPool()`, `HERO` and `SYN` at `PACKS[S.genre]`, and rebuild `HERO` when the genre changes.
-3. Add the new pack, then set `ready: true` on its `GENRES` entry.
-4. Lock the genre once a game has started, or reset the auction when it changes.
-5. Run `npm test`. The tests use Marvel names in `hidden-heroes.js`, so add the new pack's names if you test another genre.
-
-Each pack needs: 10 movie clues, 8 characters × 5 clues, 10 lines, the wrong choices for all of them, 18+ auction heroes with colors and powers (23 for 6 solo players), a wild pool of about 9, and synergy pairs.
+**To add a genre,** write its questions in the same file and give it a line in `GENRES` at the bottom: its name, an icon, a color, a few words for its tile, and what the five clues about a star are called. Its tile, its rounds and its questions then work by themselves. It needs at least 20 clues, 16 stars and 20 lines, so that a second game has other ones. The comment above `GENRES` explains the fields that some genres use to be a little different. `cinephile-questions.js` and `cinephile-setup.js` in `dev/tests/` list the genres, so add it there too.
 
 ---
 
 ## Design system
 
 - **Fonts:** Bangers for titles and big numbers, Archivo 400–900 for body (its `wdth` axis is used for the wide ONLINE title), and Permanent Marker for the LOCAL title. Math Battle's numbers are in Archivo too, because in Bangers a 7 looks like a 1. The files are in `site/fonts/`, with their licenses, so nothing is loaded from another site and same-Wi-Fi play looks the same without the internet.
-- **Colors:** ground `#1e1442` with a halftone dot pattern, bar `#120c2c`, panels white with 3 px black borders and hard black offset shadows. Accents are red `#ff3b2f` and yellow `#ffd60a`, with green `#1fa857` for correct. Cobalt `#2647d6` is used for clue cards and the Online tile. Each game has its own color for its poster: cobalt for Trivia Night, red `#d62828` for Math Battle, purple `#8a3fd1` for Fact or Fake and teal `#00796b` for Who Da Contri?.
+- **Colors:** ground `#1e1442` with a halftone dot pattern, bar `#120c2c`, panels white with 3 px black borders and hard black offset shadows. Accents are red `#ff3b2f` and yellow `#ffd60a`, with green `#1fa857` for correct. Cobalt `#2647d6` is used for clue cards and the Online tile. Each game has its own color for its poster: cobalt for Cinephile, red `#d62828` for Math Battle, purple `#8a3fd1` for Fact or Fake and teal `#00796b` for Who Da Contri?.
 - **Team colors:** `#ff4d3d`, `#2f8bff`, `#25c06a`, `#ffb000`, `#c45cff`, `#13c2cf`.
-- **Components:** `.panel`, `.btn` (with `.red`, `.yel`, `.grn`, `.ghost`, `.big`), `.chip` (team card), `.clk` (conic-gradient clock ring), `.burst`, `.cb` (card back), `.card` (3D flip card), `.mode` (the Online and Local tiles), `.way` (the choices on the Local tile), `.poster`, `.gobar` (the bar with the Start button, and the buttons of the final screen), `.held` (the yellow bar of a paused game), `.win` (who won), `.ply` (a player's card on one screen, with their buzzer or their own answers), `.gt` (genre tiles), `.pill` (player action button), `.opts` and `.opt` (answer choices), `.flow` (what comes next, and when).
-- **Responsive:** must work from 360 px phones up to 1920 px TVs with no sideways scroll. A laptop's browser window is often only about 1366 × 625, so the welcome screen, and on the setup screen the whole invite with the Start button, have to fit that. `flow.js` checks it for every game. Motion is turned off under `prefers-reduced-motion`.
+- **Components:** `.panel`, `.btn` (with `.red`, `.yel`, `.grn`, `.ghost`, `.big`), `.chip` (team card), `.clk` (conic-gradient clock ring), `.burst`, `.mode` (the Online and Local tiles), `.way` (the choices on the Local tile), `.poster`, `.modeb` (a badge on it), `.gobar` (the bar with the Start button, and the buttons of the final screen), `.held` (the yellow bar of a paused game), `.win` (who won), `.ply` (a player's card on one screen, with their buzzer or their own answers), `.fmt` (what to guess, with a tick), `.gt` (genre tiles), `.cc` (a clue about a star), `.pill` (player action button), `.opts` and `.opt` (answer choices), `.flow` (what comes next, and when), `.hush` (text for screen readers only).
+- **Responsive:** must work from 360 px phones up to 1920 px TVs with no sideways scroll. A laptop's browser window is often only about 1366 × 625, so the welcome screen, and on the setup screen the whole invite with the Start button, have to fit that. `flow.js` checks it for every game. A window less than 500 px high, such as a phone held sideways, gets a tighter layout, in `quick.css` and in Cinephile's own styles. Motion is turned off under `prefers-reduced-motion`.
 - **Naming:** class names are short, so check for collisions before adding one. `.pt` (setup poster text) once clashed with the player team picker, which is now `.ptm`, and `.sc` (demo slides) with the score on team cards, which is now `.csc`.
 
 ---
@@ -610,28 +607,30 @@ Each pack needs: 10 movie clues, 8 characters × 5 clues, 10 lines, the wrong ch
 Three ways to run the same games in headless Chromium:
 
 - `npm test`: a static server (port 8080) and two local MQTT relays (ports 8888 and 8889), standing in for the public relays.
-- `npm run test:cf`: local Cloudflare via `wrangler dev` (port 8787), running the real Worker and room server.
+- `npm run test:cf`: local Cloudflare via `wrangler dev` (port 8787), running the real Worker and room server. Don't save changes in `site/` or `worker/` meanwhile: `wrangler dev` starts again then, which ends every connection, and tests fail.
 - `npm run test:lan`: the same-Wi-Fi server (port 8790), the one that `npm run lan` starts.
 
 To run only some of them, add their names: `npm test -- math wifi`.
 
 | Test | Covers |
 |---|---|
-| `platform.js` | Platform home shows 9 games (4 playable, 5 coming soon). Tapping a coming-soon card explains it. The playable cards open their game, and `‹ Who What` comes back. The room-code box rejects short codes and sends valid ones to the right game by their first letter. No sideways scroll on a laptop or phone. |
+| `platform.js` | Platform home shows 8 games (4 playable, 4 coming soon). Tapping a coming-soon card explains it. The playable cards open their game, and `‹ Who What` comes back. The room-code box rejects short codes and sends valid ones to the right game by their first letter. Links to the old address of Cinephile go on to the new one, with the room code. No sideways scroll on a laptop or phone. |
 | `flow.js` | Every playable game goes the same way, from what people see on the game screen and on a player's phone. Of two or three tabs that open together, exactly one runs the game. The welcome screen fits a laptop, also with a game to continue in a small window, where no picture is cut off, and on a phone everything in the pictures still fits. Online and both kinds of Local open the setup screen with the right badge. A game online can't start before somebody has joined, or once the last player has left. The whole invite and the Start bar are in sight in four sizes of laptop window. Pause, Invite, Resume, leaving and Continue, a page that Back brings to life again, a second tab, End game, the final scores, Play again and Change players or settings all work, a double tap on Start doesn't clear a paused game, not even a slow one, though going on tapping does, a double tap on Cancel doesn't press what was under it, and players read the same messages. Every way out asks first, on the game screen and on a player's phone: the link to all games, the game's name, Back, and the browser's own question for closing and reloading. Stay changes nothing, Leave goes back to where someone came from, and nobody is asked at the final scores. Space pauses on one screen, also right after clicking a button, and never starts a game. Typing a letter doesn't open the browser's search bar. A code nobody uses gets another try. On the room servers also: hellos that change nothing don't redraw the setup screen, a burst of them doesn't hold up messages to players, and invisible characters are taken out of names. |
-| `autopilot.js` | With a fake clock and nobody touching anything, the game goes from the rules to the final screen, in order and in under an hour. Buzzing without answering costs 1 point. While paused, nothing changes. The old host buttons are gone. |
-| `local-game.js` | Welcome screen → Local → buzz, wrong pick, lockout, right pick, bonus, time running out, the question ending when one choice is left, a double click that must not answer, round 2 scoring, a phone that buzzes and answers → solo with 6 players → 24-lot auction with a bidding war (spending guard caps the bid at 27) and unsold lots → full reveal → final screen, auction points match ranks, free heroes fill empty slots |
-| `online-game.js` | An online game, and on the same-Wi-Fi server a game on own devices. The game connects through the expected transport. The person who started it plays on that screen, and a phone (iPhone 13 emulation) and a laptop player join by room code. The rules screen mirrors. The laptop buzzes with Space and picks wrong, the phone picks right and gets the bonus, and everyone sees the answer. Nobody can buzz for another team. All three score, bids come from each player's own screen, the auction finishes, and the final scores show on players' screens. |
-| `hidden-heroes.js` | Records every message a player receives (and checks there were plenty), then checks that no hero name arrives during the auction, while squads are face down, or for teams not yet flipped |
-| `solo.js` | The setup screen offers Solo and 2 to 4 teams. Solo players join by name, duplicate names get a number, a reload keeps the seat, late players join until the auction is dealt, removing one moves scores and whose turn it is with their players, the person at the game screen can take a seat, solo stops at 6, and an old 6-team save comes back with 4. On Cloudflare also: a device without a seat can't buzz or answer, and a lost player gets back in by name. |
-| `math.js` | 600 sums and every worked step against JavaScript's own arithmetic. Players join from the home page and from Trivia Night's join box. A key counts once however it's pressed. A wrong answer sits out, the first right one scores, and a player who answers sooner wins even when their message arrives later. The person at the game screen can play too. The answer isn't sent before the sum is over, and a made-up time gains at most 1.5 seconds. Time running out, reloading a phone and the game screen, shared places, playing again and removing a player. On the room servers also: a device without a seat can't answer. |
+| `cinephile-questions.js` | No browser. Every genre has enough of everything. Every question has the right number of different choices, exactly one that counts as right, a year for every movie that's named, no clue that has the answer in it, and no first answer that gives the second pick away. Six games in a row, many times over: nothing twice in a game, and nothing again while there are new ones. |
+| `cinephile-setup.js` | The three steps before a game: at least one thing to guess, with the mouse and the keyboard, how long the game will be, the genre, the badges with **Change**, and only the clocks that these rounds need. Changing the rounds or the genre in the middle of a game asks first, and a yes keeps the players. The first two steps are in sight without scrolling in three sizes of laptop window. A double click doesn't press what comes up under it. Then every genre with every kind of round: the words fit the genre, every word of every answer fits on its button on a small phone, and nothing sticks out there or in a small laptop's window, where the clock is in sight too. |
+| `autopilot.js` | With a fake clock and nobody touching anything, a game of all three rounds goes from the rules to the final screen, in order and in about the time that the setup screen says. Buzzing without answering costs 1 point. While paused, nothing changes. A game of one round goes straight to the final scores, and the next one has other questions. |
+| `local-game.js` | On one screen, in every kind of round: buzz, wrong pick, lockout, right pick, bonus, time running out, the question ending when one choice is left, the clues about a star and what they are worth, a buzz that stops them, a double click that must not answer, a number pressed twice that must not answer the bonus as well, what a screen reader is told, a phone that buzzes and answers, and the final table, where the best score wins |
+| `online-game.js` | An online game, and on the same-Wi-Fi server a game on own devices. The game connects through the expected transport. The person who started it plays on that screen, and a phone (iPhone 13 emulation) and a laptop player join by room code. They see the rules, the clues and what comes next. The laptop buzzes with Space and picks wrong, the phone picks right and gets the bonus, and everyone sees the answer. Nobody can buzz for another team. All three score, in all three rounds. When all three are wrong, the question is over, though nobody plays for the fourth team. The final scores show on players' screens. |
+| `no-spoilers.js` | Records every message a player receives in three questions of each round (and checks there were plenty), then goes through them one by one: no clue before the buzzers open, only the clues about a star that are showing, no answer before the game screen shows it, nothing that says which choice is right, and nothing at all about later questions |
+| `solo.js` | The setup screen offers Solo and 2 to 4 teams. Solo players join by name, duplicate names get a number, a reload keeps the seat, late players join in the middle of a game, around one screen on a spot of their own, removing one moves scores and whose turn it is with their players, the person at the game screen can take a seat, and solo stops at 6. On the room servers also: a device without a seat can't buzz or answer, and a lost player gets back in by name. |
+| `math.js` | 600 sums and every worked step against JavaScript's own arithmetic. Players join from the home page and from Cinephile's join box. A key counts once however it's pressed. A wrong answer sits out, the first right one scores, and a player who answers sooner wins even when their message arrives later. The person at the game screen can play too. The answer isn't sent before the sum is over, and a made-up time gains at most 1.5 seconds. Time running out, reloading a phone and the game screen, shared places, playing again and removing a player. On the room servers also: a device without a seat can't answer. |
 | `math-one-screen.js` | Math Battle around one screen: names, keys, buzzing by key and by tap, the covered sum, wrong and right answers, what was typed counting when the time runs out, everyone getting it wrong, a press that came too early, pausing, leaving and reloading, which all bring another sum, skipping, the final scores, and playing alone. With six players everything fits a small laptop window, a phone and a phone on its side, and no buzzer moves. A tap on Go doesn't press what comes in its place. It opens no connection. Hours later, nothing is left to go on with. |
 | `fact.js` | Every statement's length and punctuation, no doubles, and both facts and fakes in every group. How games pick them: the right share of hard ones, never nearly all facts or all fakes, topics spread out, nothing twice, new ones first. Then a whole game with someone who plays at the game screen, a phone and a laptop: taps and arrow keys, one try, a pick while the connection is down, 1 and 2 points, who said what, what a screen reader reads out, time running out, reloading a phone and the game screen, skipping, a player who is away for a moment and one who leaves while the others wait, a tie, playing again, and a full room of twelve in a small laptop's browser window. The claim isn't sent before its question starts, nor the answer, the reason and who is right before it is over, and text from the network stays text. On the room servers also: a device without a seat can't answer. |
 | `fact-one-screen.js` | Fact or Fake around one screen: six players with two keys each, all in sight in a small laptop's browser window, picking by key and by tap, once and in secret, a press that came too early or too late, a quick row of clicks that must not press the next button too, time running out, a pause and a reload that bring another statement, the final scores, and playing alone. Then one phone for four players, upright and sideways, where a finger that slides off a button picks nothing, and for six, who all press at once. On four sizes of phone, nobody has to scroll to their buttons or to how they did, not even under the longest statements. It opens no connection. |
 | `contri.js` | Every country has three photos that match the list, are sharp and small enough, have a free license and are on the credits page, and at least five countries that are easy to mix up with it. How games pick them: four different choices with the right one anywhere, none that share a clue, new ones first. Then a whole game with someone who plays at the game screen, a phone and a laptop: one clue after the other by the clock and by the button, 3, 2, 1, 0 and -1 points, one try, a score below zero, what a screen reader reads out, a pick while the connection is down, reloads, players who leave, a pause, playing again, and a full room of twelve on a small laptop and on a television. No picture is sent before its time, nor the answer and who is right before the round is over, and text from the network stays text. |
 | `contri-one-screen.js` | Who Da Contri? around one screen: buzzing by key and by tap, a wrong pick, which is crossed out, and then a right one, no pick in 5 seconds, the clues waiting for a buzz, everyone getting it wrong, a pause that brings another country, nobody buzzing, the final scores, and playing alone. With six players and the longest names everything fits a small laptop window, two sizes of phone and a phone on its side, and no buzzer moves. It opens no connection. |
 | `wifi.js` | Own devices on one Wi-Fi, with everything outside the network blocked: the link has this computer's address, players join by link and by typing the address and code, and two tabs of one browser are two players. A phone that loses its connection notices, and comes back to its seat. When the server stops in the middle of a game, every game waits for it and goes on by itself. An address that someone typed is refused when it's wrong, and otherwise used from then on, also when the server would guess another one. When an old one no longer answers, what someone is typing in its place stays. A page from a plain file server uses the rooms of the same-Wi-Fi server next to it. |
-| `regressions.js` | Fixed bugs that should stay fixed: Setup comes back to the same question, a reload in the middle of an answer doesn't stop the game, a save from the version with a host still opens, a new team count clears auction points, buzz keys never clash, tied bids don't raise the price, the phone bar shows coins and the clock, players are told when the game screen is gone, score cards stay compact, and the home screen never scrolls sideways from 320 to 1920 px |
+| `regressions.js` | Things that went wrong once or easily could: a save from Trivia Night keeps its players, keys and clocks, in a new room, a saved game whose questions or genre are gone starts over with the same players, Setup comes back to the same question, a reload in the middle of an answer doesn't stop the game, taking teams away while one of them is answering doesn't either, buzz keys never clash, with each other or with the numbers that pick an answer, a double click on **Continue the game** doesn't buzz, only the first of two buzzes counts, the choices, the scores and the clock all fit on a phone's bar, the newest clue, the choices, the bonus question and the answer are in sight on a phone, also when it is the one screen for everyone, upright or on its side, a finger that scrolls over a choice doesn't pick it, players are told when the game screen is gone, score cards stay compact, and the home screen never scrolls sideways from 320 to 1920 px |
 | `room-rules.js` (the two room servers) | One scripted exchange, message by message, that must go the same way on Cloudflare and on the same-Wi-Fi server: joining, leaving, what is rebuilt and what is dropped, values that aren't what they should be, floods, a host key that doesn't match, and catching up after a quiet spell |
 | `room-server.js` (the two room servers) | A connection with a different host key is turned away with code 4003. Fake game state sent by a player never reaches other players. A flood of messages is cut off. The host sees a second connection join under its team and then leave. A player who reconnects after a quiet spell gets the current screen. A server that misses the first request, is too busy for the second and slow to answer the third is waited for, on the game screen and on a player's page. A game that someone continues before there is a connection waits for it. |
 | `lan-server.js` (the same-Wi-Fi server) | No browser. Which address it gives, tried on made-up network cards of Linux, macOS and Windows with Docker, virtual machines and VPNs. Only files in `site/` can be read, only this computer is told its address, and other websites are kept out. A flood ends that connection, and a phone that goes silent has left. `npm run lan` says where to go, notices that it's already running, and stops with Ctrl+C. |
@@ -668,24 +667,27 @@ The site has no secrets. The only secret is the Cloudflare API token, kept in Gi
 
 ## Decisions made so far
 
-- **The same flow for every game** (December 2026): welcome screen in pictures, then Online or Local, setup, the game with Pause and Invite in the top bar, and the final scores with the same two buttons. Local is one screen or own devices. Before, only Trivia Night had a welcome screen and a Pause button, and Math Battle could only be played on own devices.
+- **The same flow for every game** (December 2026): welcome screen in pictures, then Online or Local, setup, the game with Pause and Invite in the top bar, and the final scores with the same two buttons. Local is one screen or own devices. Before, only Cinephile, then called Trivia Night, had a welcome screen and a Pause button, and Math Battle could only be played on own devices.
 - **Own devices on one Wi-Fi run on a small server of our own** (`npm run lan`), because a web page can't make phones talk to each other by itself. It uses the same room rules as Cloudflare, so the games don't know the difference. Its one dependency is `ws`, the usual WebSocket package for Node.
 - **On one screen the app judges Math Battle too:** nobody taps who was right. Players buzz and type the answer, and the rules keep that fair (see [Math Battle](#math-battle)).
 - **The fonts are in the project** instead of on Google Fonts, so games on the same Wi-Fi work without the internet.
-- **No host in Trivia Night** (December 2026): the app runs the game and gives the points. Spoken answers needed a person to judge them, so teams now pick from choices. That also removed undo, score adjustments, the answer key and jumping between rounds. The answer clock went from 5 to 10 seconds, because reading the choices takes time.
-- **A games platform:** the site is now "Who What", a grid of games in the same comic style. The trivia game is renamed "Trivia Night" and was the first playable game. Math Battle, Fact or Fake and Who Da Contri? followed in December 2026. Five more are placeholder cards.
+- **Trivia Night became Cinephile** (December 2026): a movie quiz where whoever starts it picks the kinds of round and the genre. The four fixed rounds, the hero auction and the break are gone. The last version with the auction is `site/trivia/index.html` in commit `50746f4`, in case it should come back as a game of its own.
+- **A star is an actor or actress** in Cinephile, because that's what the word means to a movie fan. The clues are about their work, with a well-known, friendly fact in between. Anime has no such stars, so there it's the characters.
+- **Every genre has all its questions.** Hollywood was added to the first five, because most famous movies and lines belong to none of those. Nothing on the genre screen says "Coming soon".
+- **The rounds always come in the same order,** whatever order they were picked in, so the cards on the setup screen, the top bar and the final table all agree.
+- **No host** (December 2026): the app runs the game and gives the points. Spoken answers needed a person to judge them, so teams now pick from choices. That also removed undo, score adjustments, the answer key and jumping between rounds. The answer clock went from 5 to 10 seconds, because reading the choices takes time.
+- **A games platform:** the site is now "Who What", a grid of games in the same comic style. The trivia game, now Cinephile, was the first playable one. Math Battle, Fact or Fake and Who Da Contri? followed in December 2026. Four more are placeholder cards.
 - **Either Join button takes any room code.** The game they join decides what players see.
 - **Always open on the home screen**, with "Continue your game" when one is in progress.
 - **Cloudflare is the production host:** static files, one Durable Object per room, and later D1 for leaderboards, all on the free plan, deployed from GitHub after tests pass.
 - **Public MQTT relays as the fallback** wherever the room server isn't available, using two at once for resilience. A small built-in client is used instead of the full mqtt.js library, so there's nothing extra to load.
 - **Online players see the full game**, mirrored from the real views, with hidden information stripped before it's sent.
-- **Renames:** "Marvel Trivia Night" became "Who What" with a genre picker, and then Who What became the platform name with the game called "Trivia Night". Only Marvel content exists.
+- **Renames:** "Marvel Trivia Night" became "Who What" with a genre picker, then Who What became the platform name with the game called "Trivia Night", and that is now "Cinephile".
 - **Solo or up to 4 teams:** the 5 and 6 team options were removed in December 2026 and Solo was added.
-- **Auction defaults:** extras for 5–6 solo players (Ms. Marvel, Drax, Okoye, Winter Soldier, Shuri; pairs Captain America + Winter Soldier and Black Panther + Shuri), 5th = 1 point and 6th = 0, shared places on full ties.
 - **Math Battle rewards the fastest player, not the fastest connection:** times come from each player's own screen, within limits. The game always makes new sums, so there is no question list to learn.
 - **Fact or Fake comes with its statements:** its card used to promise a game where players write their own fakes. Ready-made ones are quicker to play and work for any number of players, also for one. Everyone who is right scores, so slow readers aren't left behind.
 - **Who Da Contri? has real photos with free licenses** (December 2026), from Wikimedia Commons, with a credits page. They are in the project, so same-Wi-Fi play works without the internet. They are only cut and made smaller. Everyone who is right scores, because the clock already rewards who is early.
-- **Text clue cards only in Trivia Night:** no movie frames or images, for copyright reasons.
+- **Text and emoji only in Cinephile:** no movie frames, posters or photos, for copyright reasons.
 
 ---
 
@@ -709,12 +711,12 @@ Chosen: **Cloudflare** (see [Cloudflare: the room server](#cloudflare-the-room-s
 2. **Fair buzzing:** the room server already stamps each message with its arrival time (`sat`). Next, players' taps get a shared clock, and the host waits about 250 ms after the first buzz to pick the earliest tap.
 3. **Online leaderboard and history (Cloudflare D1):** save each finished game (date, teams, scores by round, winner). Add a season table, records and a public leaderboard page. Only room owners (the host key) can post results.
 4. **Production extras:** Cloudflare Web Analytics, error reports (for example Sentry's free plan), an uptime check, and a custom domain.
-5. **Genre packs:** refactor content into packs (see [Content](#content-questions-auction-and-genres)), then fill DC and Bollywood first.
+5. **More questions and genres for Cinephile** (see [Content](#content-questions-and-genres)). Each genre has enough for two different games.
 6. **Questions on the server:** send each clue only when it's shown, so answers aren't in the page source.
 7. **Player names and stats:** buzzes, correct answers, fastest buzz, an MVP on the final screen.
 8. **Lighter player page:** a separate small `player.html` for weak mobile signal, and save the site on phones after the first visit.
 9. **Question editor** for hosts, with import and export.
-10. **Next games on the platform:** pick one of the placeholder cards and build it. Hero Auction is the quickest, since its logic already exists inside Trivia Night.
+10. **Next games on the platform:** pick one of the placeholder cards and build it.
 
 ---
 
@@ -726,9 +728,8 @@ Chosen: **Cloudflare** (see [Cloudflare: the room server](#cloudflare-the-room-s
 - **Public relays (fallback only):** no uptime guarantee, and anyone with the room code can read or fake game state there (which choice is right is only sent once the answer is shown). The Cloudflare room server fixes both, though anyone with a room code can still join as a player and see the game. Don't put private details in team names.
 - **One device runs the game:** its state and its clocks live in the browser tab that started it. Keep that tab open and in front, because browsers slow down hidden tabs. If it closes, the game waits, and carries on when the same browser opens it again. Don't clear site data mid-game.
 - **Guessing is possible:** with choices on screen, a team can guess. The 1-point cost and the lockout are what discourage it.
-- **Network fairness in Trivia Night:** buzzes are credited by arrival time at the page that runs the game, so the person playing there has a small head start (see [Roadmap](#roadmap) item 2).
-- **Six solo players:** with 6 players, an unsold wild card can leave one slot empty, because all 23 heroes are already dealt.
-- **Questions in the source:** The answers of Trivia Night, Fact or Fake and Who Da Contri? are in the page source until content moves to a server. Math Battle makes its sums on the host's screen as the game starts.
+- **Network fairness in Cinephile:** buzzes are credited by arrival time at the page that runs the game, so the person playing there has a small head start (see [Roadmap](#roadmap) item 2).
+- **Questions in the source:** The answers of Cinephile, Fact or Fake and Who Da Contri? are in the page source until content moves to a server. Math Battle makes its sums on the host's screen as the game starts.
 - **claude.ai preview:** that copy can't reach any relay or room server, so phone buzzers and online play only work from the hosted site.
 - **Fan project:** this is a fan-made game for private game nights, not affiliated with any studio or franchise.
 
@@ -737,10 +738,10 @@ Chosen: **Cloudflare** (see [Cloudflare: the room server](#cloudflare-the-room-s
 ## Conventions for changes
 
 - **No build step:** plain JavaScript in one block. Keep it readable and don't minify.
-- **State changes go through `commit()`** in Trivia Night and `change()` in the quick games. Views are pure functions of `S` that return HTML strings.
-- **No step may wait for a person** in Trivia Night. Add new steps to `beat()`, and run `autopilot.js`.
+- **State changes go through `commit()`** in Cinephile and `change()` in the quick games. Views are pure functions of `S` that return HTML strings.
+- **No step may wait for a person** in Cinephile. Add new steps to `beat()`, and run `autopilot.js`.
 - **Escape everything:** any text from players, team names or the relay goes through `esc()`. Colors go through `safeC()`.
 - **Host-only handlers check `PHONE`.** Player pages may set `S` to the mirrored state, so host click, key and input handlers must return early when `PHONE` is true.
 - **New fields in player messages:** also add them in `worker/room.mjs`. The room servers drop any field they don't know.
-- **New player-facing data:** add it to `phoneState()` or `mirrorState()` (in the quick games `gameState()`, through each game's `show` and `reveal`), never send hidden information, and validate it in `cleanMirror()` (in the quick games `readState()`, through `read`).
+- **New player-facing data:** add it to `phoneState()`, and to `shownOf()` when it's about a question (in the quick games `gameState()`, through each game's `show` and `reveal`), never send hidden information, and validate it in `cleanMirror()` (in the quick games `readState()`, through `read`).
 - **Run `npm test`, `npm run test:cf` and `npm run test:lan` after changes,** and add a test when you add a flow.

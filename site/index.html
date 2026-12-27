@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Who What</title>
-<meta name="claude:search" content="Who What is a site of party games for game night, shown as a grid of illustrated game cards in a comic-book style. Four games are playable: Trivia Night, four rounds of trivia and a hero auction, Math Battle, where the fastest correct answer to a BODMAS sum wins, Fact or Fake, where everyone decides if a claim is true or made up, and Who Da Contri?, where a famous person, a food and a famous thing give away a country, one picture at a time. Every game can be played online from anywhere, on everyone's own devices over the same Wi-Fi, or around one screen. More games are listed as coming soon: Emoji Charades, Sketch Panic, Map Dash, Hum It and Hero Auction. Players can enter a room code to join a friend's game. Also known as a party game hub or game portal.">
+<meta name="claude:search" content="Who What is a site of party games for game night, shown as a grid of illustrated game cards in a comic-book style. Four games are playable: Cinephile, where teams buzz in to guess movies, stars and famous lines from a genre they pick, Math Battle, where the fastest correct answer to a BODMAS sum wins, Fact or Fake, where everyone decides if a claim is true or made up, and Who Da Contri?, where a famous person, a food and a famous thing give away a country, one picture at a time. Every game can be played online from anywhere, on everyone's own devices over the same Wi-Fi, or around one screen. More games are listed as coming soon: Emoji Charades, Sketch Panic, Map Dash and Hum It. Players can enter a room code to join a friend's game. Also known as a party game hub or game portal.">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{color-scheme:dark;--bg:#1e1442;--dot:#2b1f5e;--bar:#120c2c;--ink:#111;--red:#ff3b2f;--yel:#ffd60a;--mut:#5a5470;--d:'Bangers',Impact,'Arial Black',sans-serif}
@@ -98,26 +98,29 @@ footer .in{border-top:3px solid #000;padding-top:16px;display:flex;flex-wrap:wra
 {
   // Each game lives in its own folder under site/. Add a game here and set ready:true once it's playable.
   const GAMES = [
-    {id:'trivia', href:'trivia/index.html', ready:true, name:'Trivia Night', col:'#2647d6',
-      blurb:'Buzz in on movie clues, characters and famous lines, then bid on mystery heroes. Marvel pack ready, with DC and Bollywood on the way.',
-      tags:['Online','Local','Solo or 2–4 teams','40 min']},
+    {id:'cinephile', href:'cinephile/index.html', ready:true, name:'Cinephile', col:'#2647d6',
+      blurb:'Guess the movie, the star or the famous line: play one, two or all three. Then pick a genre, from Marvel, DC and Bollywood to anime and sitcoms.',
+      tags:['Online','Local','Solo or 2–4 teams','10–25 min']},
     {id:'math', href:'math/index.html', ready:true, name:'Math Battle', col:'#d62828', blurb:'Everyone gets the same quick BODMAS sum. The fastest correct answer wins the point.', tags:['Online','Local','1–12 players','5 min']},
     {id:'fact', href:'fact/index.html', ready:true, name:'Fact or Fake', col:'#8a3fd1', blurb:'True or made up? Simple, fun claims for 1 point, and hard ones from the Scientist, the Expert and the Critic for 2.', tags:['Online','Local','1–12 players','5 min']},
     {id:'contri', href:'contri/index.html', ready:true, name:'Who Da Contri?', col:'#00796b', blurb:'A famous person, a food and a famous thing, all from one country. Name it before the next picture clears, for more points.', tags:['Online','Local','1–12 players','5 min']},
     {id:'charades', name:'Emoji Charades', col:'#ff7a2f', blurb:'Act out a string of emoji while your team races to guess the phrase.', tags:['Local','Teams']},
     {id:'sketch', name:'Sketch Panic', col:'#1fa857', blurb:'One player draws, everyone else guesses before the clock runs out.', tags:['Online','3–12 players']},
     {id:'map', name:'Map Dash', col:'#0fa3b1', blurb:'Drop a pin as close as you can to famous places, against the clock.', tags:['Online','Solo or teams']},
-    {id:'hum', name:'Hum It', col:'#e8366b', blurb:'Hum a song for your team. No words allowed.', tags:['Local','Teams']},
-    {id:'auction', name:'Hero Auction', col:'#f2a900', blurb:'Trivia Night’s auction as a quick game on its own: bid on mystery cards and build the strongest squad.', tags:['Online','Local','15 min']}
+    {id:'hum', name:'Hum It', col:'#e8366b', blurb:'Hum a song for your team. No words allowed.', tags:['Local','Teams']}
   ];
 
   const S = 'stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
   const star = (cx,cy,r1,r2,n) => { const p=[]; for (let i=0;i<n*2;i++){ const r=i%2?r2:r1, a=Math.PI*i/n-Math.PI/2; p.push((cx+r*Math.cos(a)).toFixed(1)+','+(cy+r*Math.sin(a)).toFixed(1)); } return p.join(' '); };
-  const bubble = (x,y,w,txt,fill,tail) => `<g ${S}><rect x="${x}" y="${y}" width="${w}" height="46" rx="14" fill="${fill}"/><path d="M${x+tail} ${y+44}l-8 18 22-18" fill="${fill}"/></g><text x="${x+w/2}" y="${y+34}" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="30" fill="#111">${txt}</text>`;
   const ART = {
-    trivia: `<polygon points="${star(112,92,68,46,14)}" fill="#ffd60a" ${S}/><text x="112" y="122" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="96" fill="#ff3b2f" stroke="#000" stroke-width="3">?</text>
-      ${bubble(196,22,92,'Who?','#fff',20)}${bubble(214,82,96,'What?','#fff',22)}
-      <g ${S}><ellipse cx="244" cy="160" rx="46" ry="12" fill="#111"/><path d="M206 158a38 30 0 0 1 76 0z" fill="#ff3b2f"/><ellipse cx="232" cy="140" rx="10" ry="5" fill="#ff8f86" stroke="none"/></g>`,
+    cinephile: `<g ${S}><path d="M30-120L20 310h170zM290-120l10 430H130z" fill="#fff" opacity=".12" stroke="none"/>
+      <path d="M58 84h140v72q0 9-9 9H67q-9 0-9-9z" fill="#26263a"/><path d="M58 64h140v22H58z" fill="#fff"/><path d="M66 64h18l-9 22H58v-3zM102 64h18l-9 22H93zM138 64h18l-9 22h-18zM174 64h18l-9 22h-18z" fill="#111" stroke="none"/><path d="M58 64h140v22H58z" fill="none"/>
+      <g transform="rotate(-12 60 62)"><path d="M58 40h140v22H58z" fill="#fff"/><path d="M66 40h18l9 22H75zM102 40h18l9 22h-18zM138 40h18l9 22h-18zM174 40h18l6 15v7h-15z" fill="#111" stroke="none"/><path d="M58 40h140v22H58z" fill="none"/></g>
+      <path d="M222 112h62l-9 53h-44z" fill="#fff"/><path d="M234 113l5 51h9l-3-51zM258 113l-1 51h9l5-51z" fill="#ff3b2f" stroke="none"/><path d="M222 112h62l-9 53h-44z" fill="none"/>
+      <g fill="#fff3c4"><circle cx="230" cy="104" r="11"/><circle cx="276" cy="104" r="11"/><circle cx="243" cy="92" r="12"/><circle cx="264" cy="92" r="12"/><circle cx="253" cy="105" r="13"/></g>
+      <polygon points="${star(244,42,34,15,5)}" fill="#ffd60a"/></g>
+      <text x="128" y="152" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="76" fill="#ff3b2f" stroke="#000" stroke-width="3" paint-order="stroke">?</text>
+      <text x="244" y="55" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="30" fill="#111">?</text>`,
     math: `<g ${S}><rect x="42" y="26" width="164" height="112" rx="12" fill="#fff" transform="rotate(-5 124 82)"/><polygon points="${star(244,110,56,38,13)}" fill="#ffd60a"/></g>
       <g transform="rotate(-5 124 82)" text-anchor="middle" font-family="Bangers, Impact, sans-serif" fill="#111"><text x="124" y="78" font-size="44">8 + 3 × 2</text><text x="124" y="124" font-size="40" fill="#ff3b2f">= ?</text></g>
       <text x="244" y="126" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="46" fill="#111">14!</text>
@@ -140,11 +143,7 @@ footer .in{border-top:3px solid #000;padding-top:16px;display:flex;flex-wrap:wra
       <path d="M248 72c0-16 12-26 24-26s24 10 24 26c0 20-24 40-24 40s-24-20-24-40z" fill="#ff3b2f" transform="translate(-24 -26)"/><circle cx="248" cy="46" r="8" fill="#fff"/></g>`,
     hum: `<g ${S}><rect x="132" y="104" width="22" height="64" rx="8" fill="#111"/><circle cx="143" cy="72" r="40" fill="#cfd3de"/><path d="M113 60h60M108 76h70M113 92h60M131 36v72M155 36v72" fill="none" stroke-width="2.5"/>
       <path d="M214 46v52" fill="none"/><ellipse cx="204" cy="100" rx="12" ry="9" fill="#111"/><path d="M214 46q20 6 28 22" fill="none"/>
-      <path d="M68 70v44M88 62v44M68 70l20-8" fill="none"/><ellipse cx="60" cy="116" rx="10" ry="8" fill="#111"/><ellipse cx="80" cy="108" rx="10" ry="8" fill="#111"/></g>`,
-    auction: `<g ${S}><rect x="54" y="40" width="84" height="112" rx="10" fill="#e8302a" transform="rotate(-10 96 96)"/><path d="M54 152l84-112v112z" fill="#2f6bff" transform="rotate(-10 96 96)"/><rect x="128" y="34" width="84" height="112" rx="10" fill="#7b3fc4" transform="rotate(6 170 90)"/>
-      <circle cx="96" cy="96" r="20" fill="#fff"/><circle cx="170" cy="90" r="20" fill="#fff"/>
-      <g transform="rotate(-30 244 92)"><rect x="206" y="60" width="76" height="34" rx="8" fill="#8a5a3c"/><rect x="238" y="94" width="12" height="70" rx="4" fill="#a8744f"/></g><rect x="214" y="150" width="70" height="14" rx="4" fill="#8a5a3c"/></g>
-      <text x="96" y="107" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="30" fill="#111">?</text><text x="170" y="101" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="30" fill="#111">?</text>`
+      <path d="M68 70v44M88 62v44M68 70l20-8" fill="none"/><ellipse cx="60" cy="116" rx="10" ry="8" fill="#111"/><ellipse cx="80" cy="108" rx="10" ry="8" fill="#111"/></g>`
   };
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -46,11 +46,11 @@ async function exchange(base, { quiet = 0 } = {}) {
   p1.say('in', { t: 'hi', id: 'x'.repeat(50), dev: 'phone-2', team: 1, need: 'yes', name: 'A name that is far too long', a: 1.5, ms: 9, evil: '<b>' });
   let [got] = await host.take(); assert(Math.abs(got.m.sat - Date.now()) < 5000, 'stamped with the time it arrived'); delete got.m.sat;
   same(got, { topic: 'in', m: { t: 'hi', id: 'x'.repeat(24), dev: 'phone-1', team: 1, need: 1, name: 'A name that is far' } }, 'hi');
-  p1.say('in', { t: 'ans', id: 'a1', team: 99, k: 'r1:3:bonus:and:more', a: 42, ms: 1234, name: 'no' });
+  p1.say('in', { t: 'ans', id: 'a1', team: 99, k: 'm:3:bonus:and:more', a: 42, ms: 1234, name: 'no' });
   [got] = await host.take(); delete got.m.sat;
-  same(got, { topic: 'in', m: { t: 'ans', id: 'a1', dev: 'phone-1', team: -1, need: 0, k: 'r1:3:bonus:a', a: 42, ms: 1234 } }, 'ans');
-  p1.say('in', { t: 'bid', id: 'b1', team: 5, k: 'r4:5', a: 7 }); p1.say('in', { t: 'buzz', id: 'z1', team: -2, k: 7 });
-  same((await host.take(2)).map(x => { delete x.m.sat; return x.m; }), [{ t: 'bid', id: 'b1', dev: 'phone-1', team: 5, need: 0, k: 'r4:5', a: 7 }, { t: 'buzz', id: 'z1', dev: 'phone-1', team: -1, need: 0 }], 'bid and buzz');
+  same(got, { topic: 'in', m: { t: 'ans', id: 'a1', dev: 'phone-1', team: -1, need: 0, k: 'm:3:bonus:an', a: 42, ms: 1234 } }, 'ans');
+  p1.say('in', { t: 'buzz', id: 'b1', team: 5, k: 's:5' }); p1.say('in', { t: 'buzz', id: 'z1', team: -2, k: 7 });
+  same((await host.take(2)).map(x => { delete x.m.sat; return x.m; }), [{ t: 'buzz', id: 'b1', dev: 'phone-1', team: 5, need: 0, k: 's:5' }, { t: 'buzz', id: 'z1', dev: 'phone-1', team: -1, need: 0 }], 'two buzzes');
 
   // The host's state goes to every player as it is, and to players who come later
   const p2 = await join(base, room, { role: 'player', dev: 'phone 2!' });
@@ -78,9 +78,9 @@ async function exchange(base, { quiet = 0 } = {}) {
   same(await p2.take(), [{ topic: 'host', m: state(1) }], 'and it asked for the state, so it gets that');
 
   // Too many messages
-  for (let i = 0; i < 90; i++) p3.say('in', { t: 'buzz', id: 'f' + i, team: 2, k: 'r1:0' });
+  for (let i = 0; i < 90; i++) p3.say('in', { t: 'buzz', id: 'f' + i, team: 2, k: 'm:0' });
   for (let i = 0; i < 150 && host.box.length < 40; i++) await sleep(20); await sleep(500); same(host.box.length, 40, 'a flood is cut off after 40 messages'); host.box.length = 0;
-  p2.say('in', { t: 'buzz', id: 'ok', team: 0, k: 'r1:0' }); same((await host.take())[0].m.dev, 'phone2', 'without slowing anyone else down');
+  p2.say('in', { t: 'buzz', id: 'ok', team: 0, k: 'm:0' }); same((await host.take())[0].m.dev, 'phone2', 'without slowing anyone else down');
 
   // Asking for the state again
   p2.say('in', { t: 'hi', id: 'h', team: 0, need: 1 });

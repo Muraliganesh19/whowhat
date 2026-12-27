@@ -42,7 +42,7 @@ const GRACE_MS=700;                    // how long to wait for an answer that wa
 const LAG_MS=1500;                     // the most a slow connection can take off a player's time
 const BACK_MS=3000;                    // how long a question still waits for someone who has left. Whoever only reloads the page is back before that
 /* One screen, in a race: whoever buzzes first gets the number pad. The question is covered meanwhile and there is little time, so
-   that buzzing before you know the answer doesn't pay. A wrong answer costs a point, as in Trivia Night, and the others go on. */
+   that buzzing before you know the answer doesn't pay. A wrong answer costs a point, as in Cinephile, and the others go on. */
 const TYPE_MS=3000, AGAIN_MS=5000;     // time to type after a buzz, and the least the others get after a wrong answer
 const DEAF_MS=500;                     // presses right after a question, a clue or an answer appears are left over from what was there before
 const KEYS={race:['Q','P','Z','M','G','J'], picks:['QW','OP','ZX','NM','TY','VB']};      // each player's own keys, spread over the keyboard
@@ -523,7 +523,7 @@ document.addEventListener('keydown',e=>{
   if (!PHONE && S && S.view==='play' && around()){ const k=keyOf(e); if (k){ e.preventDefault(); if (!e.repeat){ if (G.picks) pick(k[0],k[1]); else buzz(k[0]); } return; } }
   if (PHONE || !S || S.view!=='play' || e.repeat) return;
   if (e.key==='ArrowRight'){ e.preventDefault(); nextQ(); }
-  else if (e.key===' ' && !own()){ e.preventDefault(); hold(); }        // on one screen, as in Trivia Night. Everywhere else Space is what players buzz with
+  else if (e.key===' ' && !own()){ e.preventDefault(); hold(); }        // on one screen, as in Cinephile. Everywhere else Space is what players buzz with
 });
 document.addEventListener('input',e=>{ const i=e.target.dataset && e.target.dataset.ln; if (i!=null && S.players[+i] && cleanName(e.target.value)){ S.players[+i].name=cleanName(e.target.value); save(); } });
 document.addEventListener('change',e=>{ const i=e.target.dataset && e.target.dataset.ln, p=i!=null && S.players[+i]; if (p){ p.name=freeName(cleanName(e.target.value)||'Player '+(+i+1),p); e.target.value=p.name; save(); } });

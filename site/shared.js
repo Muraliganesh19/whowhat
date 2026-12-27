@@ -35,8 +35,6 @@ const SFX = {
   wrong:()=>tone(190,.5,'sawtooth',.14,0,90),
   tick:()=>tone(1000,.05,'sine',.1),
   end:()=>{ tone(440,.15,'square',.12); tone(330,.35,'square',.12,.15); },
-  bid:()=>tone(720,.08,'triangle',.16),
-  gavel:()=>{ tone(160,.1,'square',.25); tone(120,.25,'square',.2,.13); },
   flip:()=>tone(600,.07,'triangle',.12,0,950),
   fanfare:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.32,'triangle',.18,i*.14))
 };
@@ -180,9 +178,9 @@ function cfRelay(room, role, onMsg, onStatus, opts={}){
 
 /* ---------- room codes ----------
    The first letter of a room code says which game it belongs to, so any join box can send a player to the
-   right page. Trivia Night has every letter that isn't listed here. */
+   right page. Cinephile has every letter that isn't listed here. */
 const ROOM_GAMES = {M:'math', F:'fact', C:'contri'};
-const gameOf = code => ROOM_GAMES[code[0]] || 'trivia';
+const gameOf = code => ROOM_GAMES[code[0]] || 'cinephile';
 const cleanCode = v => String(v||'').toUpperCase().replace(/[^A-Z]/g,'');
 // A player's name, typed here or sent by their device: on one line, at most 18 long, and without characters that nobody sees or that turn the
 // text around. Two of those stay, because some scripts and emoji are written with them.
@@ -313,7 +311,8 @@ function welcome({slides, online, resume, over}){
     <div class="dots">${slides.map((x,i)=>`<button data-a="reelto" data-i="${i}" aria-label="Show demo ${i+1}"></button>`).join('')}</div></section>
   </div>`;
 }
-const poster = (mode,title,text,art) => `<section class="poster">${art}<div class="pt"><span class="modeb">${WAYS[mode]}<button data-a="home">Change</button></span><h1>${title}</h1><p>${text}</p></div></section>`;
+// picked: what else was chosen before this screen, each with a way back: [what it says, the action of its button, the button's data, what the button changes]
+const poster = (mode,title,text,art,picked=[]) => `<section class="poster">${art}<div class="pt"><span class="modeb">${WAYS[mode]}<button data-a="home">Change</button></span>${picked.map(([t,a,d,what])=>`<span class="modeb">${t}<button data-a="${a}"${attrs(d)} aria-label="Change ${what}">Change</button></span>`).join('')}<h1>${title}</h1><p>${text}</p></div></section>`;
 
 // Own devices: the person at the game screen can join in. inner is meForm() where everyone plays for themselves.
 const meForm = (name,joined) => `<form class="you" id="mename"><label class="f">Your name<input id="myname" maxlength="18" autocomplete="off" spellcheck="false" value="${esc(name)}"></label><button class="btn yel" type="submit">${joined?'Change name':'Join the game'}</button></form>`;

@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
 const { startServer, startRelay } = require('./lib');
 const KIND = process.argv.includes('--cf') ? 'cf' : process.argv.includes('--lan') ? 'lan' : 'relay';
 const picked = process.argv.slice(2).filter(a => !a.startsWith('--'));
-const names = ['platform', 'flow', 'autopilot', 'local-game', 'online-game', 'hidden-heroes', 'solo', 'math', 'math-one-screen', 'fact', 'fact-one-screen', 'contri', 'contri-one-screen', 'wifi', 'regressions', 'room-rules', 'room-server', 'lan-server'];
+const names = ['platform', 'flow', 'cinephile-questions', 'cinephile-setup', 'autopilot', 'local-game', 'online-game', 'no-spoilers', 'solo', 'math', 'math-one-screen', 'fact', 'fact-one-screen', 'contri', 'contri-one-screen', 'wifi', 'regressions', 'room-rules', 'room-server', 'lan-server'];
 const tests = names.filter(n => !picked.length || picked.includes(n)).map(n => require('./tests/' + n)).filter(t => !t.only || t.only.includes(KIND));     // only: the servers a test is for
 const unknown = picked.filter(n => !names.includes(n));
 if (unknown.length || !tests.length) { console.log(unknown.length ? `No test is called ${unknown.join(' or ')}. There are: ${names.join(', ')}` : `${picked.join(' and ')} only runs with ${require('./tests/' + picked[0]).only.map(k => 'npm run test:' + k).join(' or ')}`); process.exit(1); }

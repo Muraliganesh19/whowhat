@@ -47,7 +47,6 @@ button{font:inherit;color:inherit}
 .clk b{width:74%;aspect-ratio:1;border-radius:50%;background:#fff;border:3px solid #000;display:grid;place-items:center;font:400 clamp(32px,3.8vw,54px)/1 var(--d);color:#111}
 .clk.paused{--c:#9b96ad}.clk.low{--c:#ff1f10}.clk.low b{color:#d81200}
 .clk.sm{width:76px}.clk.sm b{font-size:30px}
-.clk.wide{width:clamp(130px,14vw,190px)}.clk.wide b{font-size:clamp(36px,4vw,56px)}
 .burst{position:relative;width:clamp(190px,20vw,290px);aspect-ratio:1.6;display:grid;place-items:center;flex:none;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
 .burst svg{position:absolute;inset:0;width:100%;height:100%}
 .burst>span{position:relative;font:400 clamp(26px,3vw,44px)/1 var(--d);color:#fff;letter-spacing:.02em;text-shadow:2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;max-width:68%;text-align:center}
@@ -65,6 +64,7 @@ button{font:inherit;color:inherit}
 .dlg:has(.join){max-width:720px}.dlg .qr{width:clamp(150px,16vw,220px)}.dlg .code{font-size:clamp(48px,6vw,76px)}
 #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#111;color:#fff;border:3px solid #fff;border-radius:999px;padding:10px 20px;font-weight:800;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
 #toast.on{opacity:1}
+.hush{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}      /* for screen readers only */
 .conf{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:40}
 .conf i{position:absolute;top:-24px;width:11px;height:17px;border:1px solid #000;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(112vh) rotate(720deg)}}
@@ -178,7 +178,7 @@ body.phone #stage{padding:0}
 .tvs{height:100%;background:#fff;border-radius:5px;display:grid;place-items:center;position:relative;overflow:hidden}
 .phm{width:25%;width:min(25%,52cqh);aspect-ratio:9/17;background:#111;border:3px solid #000;border-radius:18px;padding:7px;padding:min(7px,3cqh);box-shadow:4px 4px 0 #000}
 .phs{height:100%;border-radius:12px;background:#1e1442;display:grid;place-items:center;border:2px solid #000}
-.modeb{display:inline-flex;align-items:center;gap:10px;background:#000;color:#fff;border-radius:999px;padding:4px 4px 4px 16px;font-weight:800;margin-bottom:clamp(8px,1.5vh,14px)}
+.modeb{display:inline-flex;align-items:center;gap:10px;background:#000;color:#fff;border-radius:999px;padding:4px 4px 4px 16px;font-weight:800;margin:0 8px clamp(8px,1.5vh,14px) 0}
 .modeb button{flex:none;background:#fff;color:#000;border:0;border-radius:999px;font-weight:800;min-height:44px;padding:0 14px;cursor:pointer}
 .poster{position:relative;overflow:hidden;background:radial-gradient(var(--dots) 1.6px,transparent 1.8px) 0 0/12px 12px var(--own);border:3px solid #000;border-radius:6px;box-shadow:6px 6px 0 #000;min-height:clamp(200px,28vh,400px);padding:clamp(14px,2.4vh,38px) clamp(20px,4vw,48px)}
 .poster .pt{position:relative;z-index:2;max-width:660px}

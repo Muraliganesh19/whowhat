@@ -26,7 +26,7 @@ async function stopped(browser, errs, name, dir) {
   const { start } = await import('../../lan/server.mjs'), port = await U.freePort(), at = `http://localhost:${port}/${dir}/`, say = m => `${name}: ${m}`; let srv = await start({ port });
   try {
     const p = await U.newPage(browser, LAPTOP, errs, name + ' game screen'), q = await U.newPage(browser, PHONE, errs, name + ' phone'), stage = x => x.textContent('#stage');
-    await p.goto(at); await p.click('.mode.lo [data-a=mode][data-m=wifi]'); if (await p.isVisible('[data-a=setn][data-n=solo]')) await p.click('[data-a=setn][data-n=solo]');
+    await p.goto(at); await p.click('.mode.lo [data-a=mode][data-m=wifi]'); await U.choose(p); if (await p.isVisible('[data-a=setn][data-n=solo]')) await p.click('[data-a=setn][data-n=solo]');
     await q.goto(`${at}?room=${(await p.textContent('.jb .code')).trim()}`); await q.waitForSelector('#pname'); await q.fill('#pname', 'Asha'); await q.click('#stage form [type=submit]'); await p.click('[data-a=start]'); await p.waitForSelector('#b-hold:visible');
     U.assert(await U.until(async () => !/Waiting for the game to start/.test(await stage(q)), 50, 100), say('the player is in the game'));
     await srv.close(); srv = null;
@@ -64,7 +64,7 @@ async function together(browser, ctx, errs) {     // everyone on one Wi-Fi
   const port = new URL(ctx.base).port, away = [];
   const local = h => h === ip || h === 'localhost' || h.startsWith('127.');
   const page = async (opts, label) => { const p = await U.newPage(browser, opts, errs, label); await p.context().route(u => !local(u.hostname), r => { away.push(r.request().url()); r.abort(); }); await p.context().routeWebSocket(u => !local(u.hostname), w => { away.push(w.url()); w.close(); }); return p; };
-  const pick = async (p, url) => { await p.goto(url); await p.click('.mode.lo [data-a=mode][data-m=wifi]'); await p.waitForSelector('.jb'); };
+  const pick = async (p, url) => { await p.goto(url); await p.click('.mode.lo [data-a=mode][data-m=wifi]'); await U.choose(p); await p.waitForSelector('.jb'); };
   const host = await page(LAPTOP, 'host'); await pick(host, U.mathUrl(ctx)); const room = (await saved(host)).room;
 
   if (ctx.kind !== 'lan') {                    // the page can't know the address of the computer it's on
@@ -138,7 +138,7 @@ module.exports = {
   name: 'Own devices on the same Wi-Fi: the link, the address, playing without the internet, two tabs, a lost connection, a server that stops, a live preview',
   async run(browser, ctx) {
     const errs = [];
-    await Promise.all([together(browser, ctx, errs), ...(ctx.kind === 'lan' ? [stopped(browser, errs, 'Math Battle', 'math'), stopped(browser, errs, 'Fact or Fake', 'fact'), stopped(browser, errs, 'Who Da Contri?', 'contri'), stopped(browser, errs, 'Trivia Night', 'trivia')] : [])]);
+    await Promise.all([together(browser, ctx, errs), ...(ctx.kind === 'lan' ? [stopped(browser, errs, 'Math Battle', 'math'), stopped(browser, errs, 'Fact or Fake', 'fact'), stopped(browser, errs, 'Who Da Contri?', 'contri'), stopped(browser, errs, 'Cinephile', 'cinephile')] : [])]);
     U.noErrors(errs);
   }
 };
