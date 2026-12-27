@@ -1,4 +1,4 @@
-// What the quick games share (Math Battle and Fact or Fake). In a quick game everyone gets the same question at the same
+// What the quick games share (Math Battle, Fact or Fake and Who Da Contri?). In a quick game everyone gets the same question at the same
 // moment and the next question comes by itself. Players answer on their own devices, or all of them around one screen. This file
 // has the setup screen, the players, the clock, the messages between screens and everything drawn around a question. What every game
 // has is in shared.js: the welcome screen, inviting, pausing and the final scores. A plain script: load it after shared.js.
@@ -16,19 +16,24 @@
 //   race                 true: the first right answer ends the question, and only the fastest player scores. On one screen players
 //                        buzz with their own key, and the one who buzzed first types the answer
 //                        false: everyone who is right scores, and nobody sees who is right until the question is over
+//   clues                how many clues a question has, if they come one by one: the first when it opens, and the next each time set.secs is over.
+//                        Everyone who is right scores, and more the earlier: with 3 clues it's 3, 2 or 1 points. A wrong answer costs a point.
+//                        Goes with race:false. On one screen players buzz, as in a race, and then answer while the clues stay in sight
+//   answerMs, ask        on one screen: how long the one who buzzed has to answer, and what they do then: 'type the answer'
+//   word(st, a)          clues only: an answer in words, for the line that says it was wrong
 //   picks                race:false only. The answers to choose from, [[a, 'Fact'], …], two of them. On one screen every player has their own
 //   showMs               how long an answer stays up
 //   make(set)            the questions for a game: [{a, pts}, …] plus anything the game needs. a is the right answer, a whole number up to 9999
 //   swap(q, qs, set)     another question to use instead of q, which has already been seen
-//   show(q), reveal(q)   what players may know about a question: while it is open, and only once it is over
+//   show(q, clue), reveal(q)   what players may know about a question: while it is open (clue: the latest one that is out, from 0), and only once it is over
 //   read(q, N, T)        the same fields on a player's page, checked: N(x, low, high) for numbers and T(x, length) for text
 //   tag(st), open(st), done(st)    HTML: the label beside the question number, the question, and the answer
-//   verdict(st, me, a)   HTML: what a player is told, as [class, html]. a is their answer {ok, ms}, if they gave one. Without a race, ok and
-//                        ms are only known once the question is over
+//   verdict(st, me, a)   HTML: what a player is told, as [class, html]. a is their answer {ok, ms}, if they gave one, and with clues also w,
+//                        the points it was worth. Without a race, these are only known once the question is over
 //   pad(a), key(key), press(d)     the answer buttons (data-d), which key stands for which button, and what pressing one does
 //   stat(p)              the small print beside each player in the final scores
 //   under                true: the answer buttons go under the question, not beside it
-//   aloud(st, me)        what a screen reader says when a question opens or ends. Goes with an empty <p id="aloud" class="hush" role="status"> on the page
+//   aloud(st, me)        what a screen reader says when a question opens, a clue comes or a question ends. Goes with an empty <p id="aloud" class="hush" role="status"> on the page
 
 /* ---------- the rules in numbers ---------- */
 const MAXP=12, ONEP=6, READY_MS=3000;  // the most players, the most around one screen, and the 3-2-1 before the first question
@@ -39,9 +44,12 @@ const BACK_MS=3000;                    // how long a question still waits for so
 /* One screen, in a race: whoever buzzes first gets the number pad. The question is covered meanwhile and there is little time, so
    that buzzing before you know the answer doesn't pay. A wrong answer costs a point, as in Trivia Night, and the others go on. */
 const TYPE_MS=3000, AGAIN_MS=5000;     // time to type after a buzz, and the least the others get after a wrong answer
-const DEAF_MS=500;                     // presses right after a question or an answer appears are left over from what was there before
+const DEAF_MS=500;                     // presses right after a question, a clue or an answer appears are left over from what was there before
 const KEYS={race:['Q','P','Z','M','G','J'], picks:['QW','OP','ZX','NM','TY','VB']};      // each player's own keys, spread over the keyboard
 let G=null;                            // the game on this page, see above
+const buzzes = () => G.race || G.clues>0;                                 // around one screen: players buzz, and then answer
+const step = set => set.secs*1000, span = set => step(set)*(G.clues||1);  // the time for one clue, and for the whole question
+const answerMs = () => G.answerMs||TYPE_MS;
 
 /* ---------- state: the game, saved after every change ----------
    No person hosts. The page that started the game runs it, and in this code "host" only means that page.
@@ -49,7 +57,10 @@ let G=null;                            // the game on this page, see above
    S.g is the game in play. ph: ready → open → done → (next question) open …; at: when that phase began.
    On one screen a race goes open → buzz → open … → done. used: how much of the clock was gone at the buzz, look: how long the question
    has really been in sight, last: the wrong answer that was just given.
-   ans: who has answered this question, {pid, ms, ok}. The answer itself is only sent to players once the question is over. */
+   With clues, clue is the latest one that is out, from 0, and up is when it came. It's kept, not worked out from the clock, because the
+   clock can move back after a wrong answer and a clue that everyone has seen can't be hidden again.
+   ans: who has answered this question, {pid, ms, ok}, and with clues also w, the points for it. Around one screen, paid: it's already
+   in the player's score, and a: what they said, so that nobody else has to try it. The answer itself is only sent to players once the question is over. */
 let S=null;
 const fresh = () => ({v:1, view:'home', mode:'online', resume:null, room:newRoom(G.id), hostKey:rid()+rid(), players:[], names:[], set:{...G.set}, g:null, saved:0});
 const own = () => S.mode!=='local';                                       // everyone on their own device: online, or on one Wi-Fi
@@ -115,32 +126,41 @@ function begin(){
   });
 }
 function resume(){ change(()=>{ S.view=S.resume||'lobby'; S.resume=null; if (S.view==='play') Object.assign(S.g,{hold:false, at:Date.now()}); }); netStart(); }
-function openQ(){ change(()=>{ const g=S.g, t=Date.now(); Object.assign(g,{ph:'open', at:t, ans:[], due:0, win:null, hold:false, seen:t, look:0, used:0, buzz:null, last:null}); g.n++; }); SFX.flip(); }
+function openQ(){ change(()=>{ const g=S.g, t=Date.now(); Object.assign(g,{ph:'open', at:t, ans:[], due:0, win:null, hold:false, clue:0, up:t, seen:t, look:0, used:0, buzz:null, last:null}); g.n++; }); SFX.flip(); }
 function answer(p,a,ms,k){
   const g=S.g; if (S.view!=='play' || !g || g.ph!=='open' || k!==keyNow() || !Number.isInteger(a) || g.ans.some(x=>x.pid===p.pid)) return;
   const el=Date.now()-g.at;
   ms=Number.isFinite(ms) ? Math.round(Math.max(0, el-LAG_MS, Math.min(ms,el))) : el;   // the player's own clock decides, within reason
-  if (ms>S.set.secs*1000) return;
-  const ok=a===g.qs[g.i].a;
-  change(()=>{ g.ans.push({pid:p.pid, ms, ok}); if (G.race && ok && !g.due) g.due=Date.now()+GRACE_MS; });
+  if (ms>span(S.set)) return;
+  const ok=a===g.qs[g.i].a, w=G.clues ? {w:worth(ok,Math.min(g.clue,Math.floor(ms/step(S.set))))} : {};      // the clue that was out when they answered, not when it got here
+  change(()=>{ g.ans.push({pid:p.pid, ms, ok, ...w}); if (G.race && ok && !g.due) g.due=Date.now()+GRACE_MS; });
   if (G.race && !ok && p.me) SFX.wrong(); else if (!g.due) SFX.tick();
   allIn();
 }
+const worth = (ok,clue) => ok ? G.clues-clue : -1;      // the points for an answer, when there are clues
 function allIn(){                         // nobody is still thinking, so the question ends
   const g=S && S.g; if (!g || g.ph!=='open' || !g.ans.length) return;
   if (S.players.filter(p=>online(p) || NET.left.has(p.dev)).every(p=>g.ans.some(x=>x.pid===p.pid))) closeQ();
 }
-// One screen, in a race: the first to buzz types the answer. a is null when nothing was typed in time.
+function clueUp(){                        // the next clue, for everyone at the same moment
+  const g=S.g, t=Date.now(); change(()=>{ g.clue++; g.up=t; g.at=Math.min(g.at,t-g.clue*step(S.set)); }); SFX.flip();
+}
+function skip(){                          // the button under a question: the next clue if there is one, otherwise the answer
+  const g=S.g; if (!g || g.ph!=='open') return;
+  if (G.clues && Date.now()-g.up<DEAF_MS) return;                         // that press was meant for what was there before
+  if (G.clues && g.clue<G.clues-1) clueUp(); else closeQ();
+}
+// One screen, when players buzz: the first one gives the answer. a is null when there was none in time.
 function buzz(i){
-  const g=S.g, p=S.players[i], t=Date.now(); if (S.view!=='play' || !g || g.ph!=='open' || !G.race || !around() || !p || t-g.seen<DEAF_MS || g.ans.some(x=>x.pid===p.pid)) return;
+  const g=S.g, p=S.players[i], t=Date.now(); if (S.view!=='play' || !g || g.ph!=='open' || !buzzes() || !around() || !p || t-g.seen<DEAF_MS || g.ans.some(x=>x.pid===p.pid)) return;
   change(()=>{ Object.assign(g,{ph:'buzz', buzz:p.pid, used:t-g.at, look:g.look+t-g.seen, at:t, last:null}); g.n++; }); SFX.buzz(i);
 }
 function judge(a){
   const g=S.g, p=S.players[seatOf(g.buzz)], ok=a===g.qs[g.i].a, t=Date.now(); if (g.ph!=='buzz') return;
   change(()=>{
-    if (p){ g.ans.push({pid:p.pid, ms:g.look, ok}); if (!ok) p.pts--; }
+    if (p){ g.ans.push({pid:p.pid, ms:g.look, ok, ...(G.clues?{w:worth(ok,g.clue), paid:!ok, a}:{})}); if (!ok) p.pts--; }
     g.last=ok||!p?null:{pid:p.pid, a};
-    Object.assign(g,{ph:'open', at:t-Math.min(g.used, Math.max(0,S.set.secs*1000-AGAIN_MS)), seen:t, buzz:null}); g.n++;
+    Object.assign(g,{ph:'open', at:t-Math.min(g.used, Math.max(0,span(S.set)-AGAIN_MS)), seen:t, buzz:null}); g.n++;
   });
   if (ok || g.ans.length>=S.players.length) closeQ(); else SFX.wrong();
 }
@@ -150,7 +170,8 @@ function closeQ(){
   const by=x=>S.players.find(p=>p.pid===x.pid), right=g.ans.filter(x=>x.ok && by(x)).sort((x,y)=>x.ms-y.ms);
   change(()=>{
     g.ph='done'; g.at=shut=Date.now(); g.win=right.length?right[0].pid:null;
-    for (const x of G.race ? right.slice(0,1) : right) by(x).pts+=g.qs[g.i].pts||1;
+    if (G.clues){ for (const x of g.ans) if (!x.paid && by(x)) by(x).pts+=x.w; }
+    else for (const x of G.race ? right.slice(0,1) : right) by(x).pts+=g.qs[g.i].pts||1;
     for (const x of right){ const p=by(x); p.right=(p.right||0)+1; if (p.best==null || x.ms<p.best) p.best=x.ms; }
   });
   right.length ? SFX.right() : SFX.end();
@@ -166,8 +187,11 @@ function finish(){ change(()=>{ S.view='final'; S.g=null; }); if (S.players.some
 setInterval(()=>{                        // moves the game along
   if (PHONE || !S || S.view!=='play' || !S.g) return;
   const g=S.g, el=Date.now()-g.at;
-  if (g.ph==='buzz'){ if (el>=TYPE_MS) judge(IN.v===''?null:Number(IN.v)); }          // time's up: what has been typed so far counts
-  else if (g.ph==='open'){ if ((g.due && Date.now()>=g.due) || el>=S.set.secs*1000+GRACE_MS) closeQ(); }
+  if (g.ph==='buzz'){ if (el>=answerMs()) judge(IN.v===''?null:Number(IN.v)); }          // time's up: what has been typed so far counts
+  else if (g.ph==='open'){
+    if (G.clues && g.clue<G.clues-1){ if (el>=(g.clue+1)*step(S.set)){ moved=Date.now(); clueUp(); } }
+    else if ((g.due && Date.now()>=g.due) || el>=span(S.set)+GRACE_MS) closeQ();
+  }
   else if (g.ph==='ready'){ if (!g.hold && el>=READY_MS) openQ(); }
   else if (!g.hold && el>=G.showMs){ moved=Date.now(); nextQ(); }
 },50);
@@ -211,8 +235,8 @@ function gameState(){
   if (S.view==='play' && g){
     const q=g.qs[g.i], done=g.ph==='done';
     o.q={k:keyNow(), i:g.i, N:g.qs.length, ph:g.ph, hold:g.hold?1:0, el:Date.now()-g.at,
-      ans:g.ans.map(x=>({i:seatOf(x.pid), ...(G.race||done?{ok:x.ok?1:0, ms:x.ms}:{})})).filter(x=>x.i>=0)};   // without a race, who is right would give the answer away
-    if (g.ph!=='ready') Object.assign(o.q, G.show(q));
+      ans:g.ans.map(x=>({i:seatOf(x.pid), ...(G.race||done||(G.clues&&around())?{ok:x.ok?1:0, ms:x.ms, ...(G.clues?{w:x.w}:{})}:{})})).filter(x=>x.i>=0)};   // on their own devices and without a race, who is right would give the answer away
+    if (g.ph!=='ready') Object.assign(o.q, G.show(q,g.clue), G.clues?{clue:g.clue}:{});
     if (done) Object.assign(o.q, G.reveal(q), {a:q.a, win:g.win==null?-1:seatOf(g.win)});
   }
   return o;
@@ -255,12 +279,12 @@ function readState(m){
     if (!m || m.t!=='state' || m.g!==G.id || !Number.isFinite(m.ts) || !Array.isArray(m.players) || !['home','lobby','play','final'].includes(m.v)) return null;
     const N=(x,lo,hi)=>Math.min(hi,Math.max(lo,Math.floor(Number(x))||0)), T=(x,len)=>String(x==null?'':x).slice(0,len), s=m.set||{};
     const st={ts:m.ts, v:m.v, held:!!m.held, one:!!m.one, full:!!m.full, set:{n:N(s.n,1,50), level:Object.hasOwn(G.levels,s.level)?s.level:G.set.level, secs:N(s.secs,5,120)},
-      players:m.players.slice(0,MAXP).map(p=>({n:T(p.n,18), c:safeC(p.c), s:N(p.s,0,999), b:p.b==null?null:N(p.b,0,120000), r:N(p.r,0,50), d:T(p.d,12)}))};
+      players:m.players.slice(0,MAXP).map(p=>({n:T(p.n,18), c:safeC(p.c), s:N(p.s,-99,999), b:p.b==null?null:N(p.b,0,120000), r:N(p.r,0,50), d:T(p.d,12)}))};
     if (st.v==='play'){
       const q=m.q||{}, np=st.players.length;
       if (!['ready','open','done'].includes(q.ph)) return null;
-      st.q={...G.read(q,N,T), k:T(q.k,12), i:N(q.i,0,49), N:N(q.N,1,50), ph:q.ph, hold:!!q.hold, el:N(q.el,0,600000), a:N(q.a,0,9999), win:Number.isInteger(q.win)&&q.win>=0&&q.win<np?q.win:-1,
-        ans:(Array.isArray(q.ans)?q.ans:[]).slice(0,MAXP).filter(x=>x&&Number.isInteger(x.i)&&x.i>=0&&x.i<np).map(x=>({i:x.i, ...(x.ok==null?{}:{ok:x.ok?1:0}), ms:N(x.ms,0,120000)}))};
+      st.q={...G.read(q,N,T), k:T(q.k,12), clue:N(q.clue,0,(G.clues||1)-1), i:N(q.i,0,49), N:N(q.N,1,50), ph:q.ph, hold:!!q.hold, el:N(q.el,0,600000), a:N(q.a,0,9999), win:Number.isInteger(q.win)&&q.win>=0&&q.win<np?q.win:-1,
+        ans:(Array.isArray(q.ans)?q.ans:[]).slice(0,MAXP).filter(x=>x&&Number.isInteger(x.i)&&x.i>=0&&x.i<np).map(x=>({i:x.i, ...(x.ok==null?{}:{ok:x.ok?1:0}), ms:N(x.ms,0,120000), w:N(x.w,-1,9)}))};
     }
     return st;
   } catch(e){ return null; }
@@ -272,20 +296,21 @@ let V=null;                               // what's on screen: {st, at, me}
 function newKey(st,at){                   // a question just appeared on this screen, so its clock starts now
   const q=st.q; if (!q || (q.ph!=='open' && q.ph!=='buzz')) return;
   if (IN.k===q.k){ if (at-q.el<IN.t0-1000) IN.t0=at-q.el; return; }                    // joined on an old copy of the state, and now the real one is here
-  let t0=q.el<LAG_MS ? at : at-q.el;
+  let t0=PHONE && q.el<LAG_MS ? at : at-q.el;
   try { const id=G.save+'-t0', o=JSON.parse(sessionStorage.getItem(id)||'null'); if (o && o.k===q.k) t0=Math.min(t0,o.t0); sessionStorage.setItem(id,JSON.stringify({k:q.k,t0})); } catch(e){}   // a reload doesn't restart it
   Object.assign(IN,{k:q.k, v:'', a:null, sent:0, t0});
 }
 const myAns = () => V && V.st.q && V.st.q.ans.find(x=>x.i===V.me);
-const timeFor = st => st.q.ph==='buzz' ? TYPE_MS : st.set.secs*1000;
+const timeFor = st => st.q.ph==='buzz' ? answerMs() : span(st.set);
 const canType = () => !!(V && V.st.q && (V.st.q.ph==='open' || V.st.q.ph==='buzz') && V.me>=0 && !IN.sent && !myAns() && Date.now()-IN.t0<timeFor(V.st));
-const press = d => { if (canType() && (G.race || Date.now()-IN.t0>=DEAF_MS)) G.press(d); };        // in a race everyone types right away
+const press = d => { if (canType() && (G.race || V.st.q.ph==='buzz' || Date.now()-IN.t0>=DEAF_MS)) G.press(d); };        // in a race, or after a buzz, everyone answers right away
 function send(a){
-  const ms=Date.now()-IN.t0, k=IN.k; IN.sent=Date.now(); IN.a=a;
+  const k=IN.k; let ms=Date.now()-IN.t0; IN.sent=Date.now(); IN.a=a;
+  if (G.clues){ const c=V.st.q.clue, t=step(V.st.set); ms=Math.max(c*t, Math.min(ms,(c+1)*t-1)); }     // what counts is the clue that was on this screen
   if (!PHONE){ if (S.g.ph==='buzz') judge(a); else answer(S.players[V.me],a,ms,k); return; }
   const go=()=>PH.r && PH.r.pub('in',{t:'ans', dev:PH.dev, k, a, ms});
   go(); try { if (navigator.vibrate) navigator.vibrate(30); } catch(e){}
-  const again=setInterval(()=>{ if (IN.k===k && V.st.q && V.st.q.k===k && V.st.q.ph==='open' && !myAns() && Date.now()-IN.t0<V.st.set.secs*1000+GRACE_MS) go(); else clearInterval(again); },1500);   // the line may have been down. The host only counts the first, and only until time is up
+  const again=setInterval(()=>{ if (IN.k===k && V.st.q && V.st.q.k===k && V.st.q.ph==='open' && !myAns() && Date.now()-IN.t0<span(V.st.set)+GRACE_MS) go(); else clearInterval(again); },1500);   // the line may have been down. The host only counts the first, and only until time is up
   render();
 }
 
@@ -315,7 +340,7 @@ function setupView(){
   return `<div class="wrap">${poster(S.mode,G.name,G.about[o?'own':'one'],G.art)}
     ${o?`<section class="panel"><h2>Invite players</h2>${invitePanel()}</section>${mePanel(meForm(me?me.name:X.name,me))}`:''}
     <div class="two"><section class="panel">${whoPanel()}</section>
-    <section class="panel"><h2>Settings</h2><div class="opt">${seg('n',G.counts.map(n=>[n,n]),G.many)}${seg('level',Object.entries(G.levels),'Level')}${seg('secs',G.clocks.map(n=>[n,n+' s']),'Time for each '+G.one)}</div><p class="note">${G.note(S.set)}</p></section></div>
+    <section class="panel"><h2>Settings</h2><div class="opt">${seg('n',G.counts.map(n=>[n,n]),G.many)}${seg('level',Object.entries(G.levels),'Level')}${seg('secs',G.clocks.map(n=>[n,n+' s']),'Time for each '+(G.clues?'clue':G.one))}</div><p class="note">${G.note(S.set)}</p></section></div>
     <section class="panel"><h2>How it plays</h2>${rules(around())}</section>
     ${startBar()}</div>`;
 }
@@ -336,27 +361,28 @@ const nextLine = '<p class="nxt" id="nxt"></p>';
 function question(st){
   const q=st.q;
   if (q.ph==='ready') return `<div class="sumw"><p class="sum"${q.hold?' style="--n:21"':''} role="status">${q.hold?`${cap(G.one)} ${q.i+1} is next`:'Get ready <span class="big3" id="cnt"></span>'}</p></div>`;
-  if (q.ph==='buzz'){ const p=S.players[seatOf(S.g.buzz)]; return `<div class="sumw cover">${burst(p.name+'!',p.color)}<p class="big" role="status">Type the answer, quick!</p></div>`; }
-  return q.ph==='open' ? G.open(st) : G.done(st);
+  if (q.ph==='buzz' && G.race){ const p=S.players[seatOf(S.g.buzz)]; return `<div class="sumw cover">${burst(p.name+'!',p.color)}<p class="big" role="status">Type the answer, quick!</p></div>`; }
+  return q.ph==='done' ? G.done(st) : G.open(st);
 }
-// Everyone around one screen: a card each, with their score. In a race the card is the buzzer, otherwise it holds the answers to pick from.
+// Everyone around one screen: a card each, with their score. The card is the buzzer, or it holds the answers to pick from.
 function cards(st){
   const q=st.q, g=S.g, open=q.ph==='open';
   return `<div class="cards${G.picks?' pk':''}">${S.players.map((p,i)=>{
     const a=q.ans.find(x=>x.i===i), on=g.ph==='buzz' && g.buzz===p.pid, done=q.ph==='done', won=done && a && a.ok && (!G.race || q.win===i);
-    const say = won ? '+'+(g.qs[g.i].pts||1) : G.race ? (a && !a.ok ? '−1' : '') : done ? (a ? 'Wrong' : 'No pick') : a ? '✓' : '';
-    const cls = won?' won':on?' on':a && (G.race?!a.ok:done && !a.ok)?' out':a?' in':'', head2=`<b>${esc(p.name)}</b><em>${p.pts}</em>`;
+    const say = won ? '+'+(G.clues?a.w:g.qs[g.i].pts||1) : buzzes() ? (a && !a.ok ? '−1' : '') : done ? (a ? 'Wrong' : 'No pick') : a ? '✓' : '';
+    const cls = won?' won':on?' on':a && (buzzes()?!a.ok:done && !a.ok)?' out':a?' in':'', head2=`<b>${esc(p.name)}</b><em>${p.pts}</em>`;
     if (!G.picks) return `<button class="ply${cls}" style="--tc:${p.color}" data-b="${i}"${open && !a?'':' disabled'} aria-label="${esc(p.name)}, ${plural(p.pts,'point')}. Buzz">${head2}<kbd>${seatKeys(i)}</kbd><small>${say}</small></button>`;
     return `<div class="ply${cls}" style="--tc:${p.color}" role="group" aria-label="${esc(p.name)}, ${plural(p.pts,'point')}">${head2}${open && !a ? `<span class="pks">${G.picks.map(([v,t],k)=>`<button data-b="${i}" data-v="${k}">${esc(t)}<kbd>${seatKeys(i)[k]}</kbd></button>`).join('')}</span>` : `<small>${say}</small>`}</div>`;
   }).join('')}</div>`;
 }
 function hint(st){                        // the line under a question on one screen
   const q=st.q, l=S.g.last, p=l && S.players[seatOf(l.pid)];
-  if (p && q.ph==='open') return `<p class="verd no" role="status">${l.a==null?`Out of time: ${esc(p.name)}`:`${l.a} is not it. ${esc(p.name)}`} loses a point and sits this ${G.one} out.</p>`;
-  return q.ph==='open' ? `<p class="nxt">${G.picks?`${TOUCH?'Tap your own answer':'Pick with your own keys, or tap'}. Nobody sees what you picked.`:`Know it? ${TOUCH?'Tap your name':'Press your key, or tap your name'}. Then type the answer.`}</p>` : '';
+  if (p && q.ph==='open') return `<p class="verd no" role="status">${l.a==null?`Out of time: ${esc(p.name)}`:`${esc(G.word?G.word(st,l.a):l.a)} is not it. ${esc(p.name)}`} loses a point<span class="rest"> and sits this ${G.one} out</span>.</p>`;
+  if (q.ph==='buzz' && !G.race) return `<p class="verd" role="status">${esc(S.players[seatOf(S.g.buzz)].name)}, ${G.ask}!</p>`;
+  return q.ph==='open' ? `<p class="nxt">${G.picks?`${TOUCH?'Tap your own answer':'Pick with your own keys, or tap'}. Nobody sees what you picked.`:`Know it? ${TOUCH?'Tap your name':'Press your key, or tap your name'}. Then ${G.ask||'type the answer'}.`}</p>` : '';
 }
 function playView(st,me){                 // the game screen
-  const q=st.q, many=around(), side=many && !G.picks, ctl = q.ph==='open' ? btn('skip',G.race?'Skip this '+G.one:'Show the answer') : q.ph==='done' && !q.hold ? btn('next','Skip the wait','','→') : '';
+  const q=st.q, many=around(), side=many && !G.picks, ctl = q.ph==='open' ? btn('skip',G.clues && q.clue<G.clues-1 ? 'Next clue' : G.race ? 'Skip this '+G.one : 'Show the answer') : q.ph==='done' && !q.hold ? btn('next','Skip the wait','','→') : '';
   if (many) return `<div class="wrap"><div class="game one${side?'':' wide'}${q.ph==='buzz'?' bz':''}"><div class="wrap" style="width:100%"><section class="panel">${head(st)}<div class="mid">${question(st)}</div><div class="low">${hint(st)}${q.ph==='done'?nextLine:''}</div></section>
     ${cards(st)}<div class="ctrl">${ctl}</div></div>${side?`<div class="side">${G.pad()}</div>`:''}</div></div>`;
   const names = G.race || q.ph!=='done' ? said(st) : '', next = q.ph==='done' ? nextLine : '', ctrl = `<div class="ctrl">${ctl}</div>`;
@@ -391,7 +417,7 @@ function phoneView(){
 
 /* ---------- drawing ---------- */
 const X={name:''};
-let sig='', phase='';
+let sig='', phase='', told='';
 function render(){
   const el=$('#stage'), on=document.activeElement, tab=on && on.matches('#stage button:focus-visible:not([data-a=drop])') && Object.keys(on.dataset).map(k=>`[data-${k}="${CSS.escape(on.dataset[k])}"]`).join('');
   if (PHONE){
@@ -410,7 +436,9 @@ function render(){
   }
   if (V && V.st.v==='play') stayAwake();
   const s=$('.sum'); if (s) for (let k=0, f=parseFloat(getComputedStyle(s).fontSize); k<4 && s.scrollWidth>s.clientWidth; k++) s.style.fontSize=(f*=.97*s.clientWidth/s.scrollWidth)+'px';   // larger text chosen in the browser: it still fits its card
-  const now=V ? V.st.v+(V.st.q?V.st.q.k+V.st.q.ph:'') : ''; if (now!==phase){ phase=now; el.scrollTop=0; if (G.aloud) $('#aloud').textContent = V && V.st.q ? G.aloud(V.st,V.me) : ''; const b=now && V.st.q && V.st.q.ph==='buzz' && $('.pad'); if (b) b.scrollIntoView({block:'nearest'}); }      // 3 seconds to type, so no scrolling to the keys
+  const now=V ? V.st.v+(V.st.q?V.st.q.k+V.st.q.ph:'') : '', clue=V && V.st.q && V.st.q.clue||0;
+  if (G.aloud && now+clue!==told){ told=now+clue; $('#aloud').textContent = V && V.st.q ? G.aloud(V.st,V.me) : ''; }
+  if (now!==phase){ phase=now; el.scrollTop=0; const b=now && V.st.q && V.st.q.ph==='buzz' && $('.pad'); if (b) b.scrollIntoView({block:'nearest'}); }      // 3 seconds to type, so no scrolling to the keys
   if (!PHONE && S.view==='home') reelDots();
   const same=tab && !on.isConnected && el.querySelector(tab); if (same) same.focus({preventScroll:true});      // for whoever uses Tab. Not on Remove, where Enter would then remove the next player too
   paint();
@@ -425,10 +453,11 @@ function paint(){                         // clocks and countdowns
   const st=V && V.st, q=st && st.q; if (!q) return;
   const el=q.hold ? q.el : q.el+Date.now()-V.at;
   if (q.ph==='open' || q.ph==='buzz'){
-    const all=timeFor(st), left=Math.max(0, all-(Date.now()-IN.t0)), c=$('#clk'); if (!c) return;
+    const gone=Date.now()-IN.t0, over=gone>=timeFor(st), clue=G.clues && q.ph==='open', all=clue?step(st.set):timeFor(st);
+    const left=Math.max(0, Math.min(all, (clue?(q.clue+1)*all:all)-gone)), c=$('#clk'); if (!c) return;      // with clues the clock runs to the next one
     c.style.setProperty('--p',(left/all).toFixed(4)); const s=Math.ceil(left/1000); c.firstElementChild.textContent=s; c.classList.toggle('low',s<=3);
     if (!PHONE && s<=3 && s>0 && s!==lastTick) SFX.tick(); lastTick=s;
-    if (!left && !document.querySelector('.pad button[disabled]')) document.querySelectorAll('.pad button').forEach(b=>{ b.disabled=true; });
+    if (over && !document.querySelector('.pad button[disabled]')) document.querySelectorAll('.pad button').forEach(b=>{ b.disabled=true; });
   }
   const c=$('#cnt'); if (c && q.ph==='ready'){ const s=Math.max(1,Math.ceil((READY_MS-el)/1000)); if (c.textContent!==String(s)){ c.textContent=s; if (!PHONE) SFX.tick(); } }
   const n=$('#nxt'); if (n && q.ph==='done'){ const s=Math.max(1,Math.ceil((G.showMs-el)/1000)), w=q.i+1===q.N?'Final scores':'Next '+G.one, t=q.hold?'Paused':`${w} in ${s}`; if (n.textContent!==t) n.textContent=t; }
@@ -444,7 +473,7 @@ const A={
   addp:()=>{ let k=1; while (S.players.some(p=>p.name.toLowerCase()==='player '+k)) k++; change(()=>{ addPlayer('Player '+k); }); const f=$('#ln'+(S.players.length-1)); if (f) f.select(); },
   set:d=>{ const ok={n:G.counts.includes(+d.v), secs:G.clocks.includes(+d.v), level:Object.hasOwn(G.levels,d.v)}[d.k]; if (ok) change(()=>{ S.set[d.k]=d.k==='level'?d.v:+d.v; }); },
   drop:d=>{ if (S.players[+d.i]) change(()=>{ S.players.splice(+d.i,1); }); },
-  start:begin, next:nextQ, skip:closeQ, hold, end:()=>askEnd(finish),
+  start:begin, next:nextQ, skip, hold, end:()=>askEnd(finish),
   again:begin, change:()=>{ change(()=>{ S.view='lobby'; }); $('#stage').scrollTop=0; },
   mute:()=>{ muted=!muted; render(); }, fs:fullScreen,
   ok:()=>{ const f=pending; pending=null; closeModal(); if (f) f(); }, closem:()=>{ pending=null; closeModal(); }
@@ -460,7 +489,7 @@ function keyOf(e){                        // whose key is this, and which of the
 // The second half of a double tap on a name, landing on the number pad. On a small screen the pad takes the place of the names, so there it can also be the tap of someone who was just too late.
 const early = () => { const c=$('.cards'); return V && V.st.q && V.st.q.ph==='buzz' && Date.now()-IN.t0<(c && c.getClientRects().length ? 250 : DEAF_MS); };
 const tap = d => { if (d.b!=null) tapCard(d); else if (!early()) press(d.d); };
-/* In a race an answer counts on the way down, because speed counts. Otherwise it counts when the finger comes up from the same button,
+/* In a race an answer counts on the way down, because speed counts, and so does every buzz. Otherwise it counts when the finger comes up from the same button,
    so that it can still slide off it or, on a player's own device, scroll the page. Around one screen there can be several fingers at once,
    and the page may have been drawn again in the meantime.
    from: what a press was meant for, which is what was on screen when the finger or the mouse button went down. The second half of a double
@@ -470,7 +499,7 @@ const ANSWER='[data-d],[data-b]', fingers=new Map(); let from=null, first=null, 
 document.addEventListener('pointerdown',e=>{
   if (!inRow) first=Date.now()-moved<DEAF_MS ? '' : phase; from=inRow && e.target.closest('[data-a=drop]') ? '' : first;
   const b=e.target.closest(ANSWER); if (!b || b.disabled || b.dataset.a || e.button!==0) return;
-  e.preventDefault(); unlockAudio(); if (G.race) tap(b.dataset); else fingers.set(e.pointerId,{...b.dataset,phase});
+  e.preventDefault(); unlockAudio(); if (G.race || (buzzes() && b.dataset.b!=null)) tap(b.dataset); else fingers.set(e.pointerId,{...b.dataset,phase});
 });
 document.addEventListener('pointerup',e=>{
   const d=fingers.get(e.pointerId), x=d && document.elementFromPoint(e.clientX,e.clientY), b=x && x.closest(ANSWER); fingers.delete(e.pointerId);

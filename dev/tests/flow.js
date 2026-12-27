@@ -205,7 +205,7 @@ module.exports = {
   async run(browser, ctx) {
     try {
       await tabs(browser, ctx);
-      for (const [name, url, code] of [['Trivia Night', room => room ? U.playerUrl(ctx, room) : U.hostUrl(ctx), 'ZQXJ'], ['Math Battle', room => U.mathUrl(ctx, room), 'MQXJ'], ['Fact or Fake', room => U.factUrl(ctx, room), 'FQXJ']])
+      for (const [name, url, code] of [['Trivia Night', room => room ? U.playerUrl(ctx, room) : U.hostUrl(ctx), 'ZQXJ'], ['Math Battle', room => U.mathUrl(ctx, room), 'MQXJ'], ['Fact or Fake', room => U.factUrl(ctx, room), 'FQXJ'], ['Who Da Contri?', room => U.contriUrl(ctx, room), 'CQXJ']])
         await Promise.all([start(browser, name, url).then(() => play(browser, name, url)), fits(browser, name, url), lost(browser, name, url, code), twice(browser, name, url), exits(browser, name, url, ctx), !ctx.broker && busy(browser, name, url, ctx)]);
     } finally { await Promise.all(browser.contexts().map(c => c.close())); }
   }

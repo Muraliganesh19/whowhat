@@ -138,7 +138,7 @@ module.exports = {
   name: 'Own devices on the same Wi-Fi: the link, the address, playing without the internet, two tabs, a lost connection, a server that stops, a live preview',
   async run(browser, ctx) {
     const errs = [];
-    await Promise.all([together(browser, ctx, errs), ...(ctx.kind === 'lan' ? [stopped(browser, errs, 'Math Battle', 'math'), stopped(browser, errs, 'Fact or Fake', 'fact'), stopped(browser, errs, 'Trivia Night', 'trivia')] : [])]);
+    await Promise.all([together(browser, ctx, errs), ...(ctx.kind === 'lan' ? [stopped(browser, errs, 'Math Battle', 'math'), stopped(browser, errs, 'Fact or Fake', 'fact'), stopped(browser, errs, 'Who Da Contri?', 'contri'), stopped(browser, errs, 'Trivia Night', 'trivia')] : [])]);
     U.noErrors(errs);
   }
 };

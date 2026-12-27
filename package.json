@@ -9,6 +9,7 @@
     "test:cf": "node dev/run-tests.js --cf",
     "test:lan": "node dev/run-tests.js --lan",
     "cf:dev": "wrangler dev",
+    "photos": "node dev/photos.mjs",
     "deploy": "wrangler deploy"
   },
   "dependencies": {
@@ -17,6 +18,7 @@
   "devDependencies": {
     "aedes": "0.51.3",
     "playwright": "1.63.0",
+    "sharp": "0.35.5",
     "websocket-stream": "5.5.2",
     "wrangler": "4.177.0"
   }

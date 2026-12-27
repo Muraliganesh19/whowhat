@@ -8,6 +8,7 @@ A comic-book styled site of party games for game night. The home page is a grid 
   - Genres: Marvel is playable. DC, Bollywood, Anime and Sitcoms are "Coming soon" placeholders.
 - **Math Battle** (playable): everyone gets the same BODMAS sum, and the fastest correct answer wins the point. 1 to 12 players, or up to 6 around one screen.
 - **Fact or Fake** (playable): everyone sees the same claim and picks Fact or Fake. The simple, fun ones are worth 1 point. The hard ones come from the Scientist, the Expert, the Critic, the Historian and the Explorer, and are worth 2. 1 to 12 players, or up to 6 around one screen.
+- **Who Da Contri?** (playable): three pictures from one country, a famous person, a food and a famous thing. At first only the person is clear. Right on the person alone is worth 3 points, with the food 2, with all three 1, and a wrong pick costs 1. 1 to 12 players, or up to 6 around one screen.
 - **Coming soon** (placeholder cards only): Emoji Charades, Sketch Panic, Map Dash, Hum It, and Hero Auction as a standalone game.
 
 **Every game can be played three ways**
@@ -32,6 +33,7 @@ Status as of December 2026: every playable game works end to end in all three wa
 - [The quick games](#the-quick-games)
 - [Math Battle](#math-battle)
 - [Fact or Fake](#fact-or-fake)
+- [Who Da Contri?](#who-da-contri)
 - [How the code is organized](#how-the-code-is-organized)
 - [State](#state)
 - [Networking: phones and online play](#networking-phones-and-online-play)
@@ -131,13 +133,21 @@ who-what/
 │   ├── math/
 │   │   ├── index.html   Math Battle: markup, styles and script
 │   │   └── questions.js the sums: patterns, answers and worked steps
-│   └── fact/
-│       ├── index.html   Fact or Fake: markup, styles, faces and script
-│       └── questions.js the statements, and how a game picks them
+│   ├── fact/
+│   │   ├── index.html   Fact or Fake: markup, styles, faces and script
+│   │   └── questions.js the statements, and how a game picks them
+│   └── contri/
+│       ├── index.html   Who Da Contri?: markup, styles, drawings and script
+│       ├── questions.js the countries, their pictures, and how a game picks them
+│       ├── img/         the photos (made by npm run photos)
+│       ├── photos.js    which photo is which, and the squares for hidden ones (made by npm run photos)
+│       └── credits.html who took the photos (made by npm run photos)
 └── dev/                 local tools, never deployed
     ├── lib.js           static server for site/ + local MQTT relays (aedes)
     ├── dev.js           npm run dev
     ├── run-tests.js     npm test / npm run test:cf / npm run test:lan
+    ├── photos.mjs       npm run photos: gets the photos for Who Da Contri? from Wikimedia Commons
+    ├── photos.json      what it got, with licenses (made by npm run photos)
     └── tests/
         ├── util.js
         ├── platform.js
@@ -151,6 +161,8 @@ who-what/
         ├── math-one-screen.js
         ├── fact.js
         ├── fact-one-screen.js
+        ├── contri.js
+        ├── contri-one-screen.js
         ├── wifi.js
         ├── regressions.js
         ├── room-rules.js    the two room servers only
@@ -248,7 +260,7 @@ Each `GAMES` entry is `{id, name, col, blurb, tags, ready, href}`. The card art 
 4. Add or update its `GAMES` entry. Set `ready: true` and `href: '<game>/index.html'` once it's playable.
 5. Add it to `dev/tests/flow.js`, correct the numbers of playable and coming-soon games in `dev/tests/platform.js`, and add a test of its own in `dev/tests/`, listed in `dev/run-tests.js`.
 
-**Room codes:** the first letter says which game a code belongs to. Math Battle codes start with **M** and Fact or Fake codes with **F**. Trivia Night has every other letter. `ROOM_GAMES` in `site/shared.js` holds the list, `newRoom(game)` makes codes that follow it, and `otherGame()` sends a player who opens a code on the wrong game's page to the right one, so every join box takes any code. Each letter leaves about 13,800 codes for its game.
+**Room codes:** the first letter says which game a code belongs to. Math Battle codes start with **M**, Fact or Fake codes with **F** and Who Da Contri? codes with **C**. Trivia Night has every other letter. `ROOM_GAMES` in `site/shared.js` holds the list, `newRoom(game)` makes codes that follow it, and `otherGame()` sends a player who opens a code on the wrong game's page to the right one, so every join box takes any code. Each letter leaves about 13,800 codes for its game.
 
 **What the games share:** `shared.css` has the colors, type, top bar, panels, buttons, clock, dialogs, welcome screen, poster, invite box, final scores and player-screen basics. `shared.js` has `$`, `esc`, `btn`, `burst`, sound (`SFX`), both transports, room codes, the screens from the welcome to the final scores, `pickDev()`, `seatTag()`, `qrSvg()`, `toast`, `ask` and `confetti`. It is a plain script, so its names are visible to every page that loads it. The home page keeps its own styles and only uses the room-code helpers.
 
@@ -311,7 +323,7 @@ About 40 minutes, for 2 to 4 teams (4 works best) or 2 to 6 solo players. The hi
 
 ## The quick games
 
-Math Battle and Fact or Fake take about 5 minutes, for 1 to 12 players on their own devices or up to 6 around one screen. Everyone gets the same question at the same moment. The answer stays up for a few seconds, and then the next question starts by itself, unless someone presses **Pause**. At the end, most points wins, and equal scores share the place.
+Math Battle, Fact or Fake and Who Da Contri? take about 5 minutes, for 1 to 12 players on their own devices or up to 6 around one screen. Everyone gets the same question at the same moment. The answer stays up for a few seconds, and then the next question starts by itself, unless someone presses **Pause**. At the end, most points wins, and equal scores share the place.
 
 **On everyone's own device** (Online, or Local with own devices), players scan the QR code or enter the room code, then type a name. The person at the game screen can join in from there. There is one try per question. When everyone has had theirs, the question ends. On the room servers it also ends 3 seconds after the last one still thinking has left. Someone who only reloads the page is back before that.
 
@@ -321,9 +333,10 @@ Math Battle and Fact or Fake take about 5 minutes, for 1 to 12 players on their 
 
 **They share an engine,** `site/quick.js`, with `site/quick.css`: the setup screen, players, clock, rounds, scores, messages and player screens. A game's own page calls `quickGame({…})` with what is different about it, such as how to make the questions and draw them. The top of `quick.js` lists every field. The main choice is `race`:
 - **`race: true`** (Math Battle): the first right answer ends the question, and only the fastest player scores. Around one screen, players buzz before they answer.
-- **`race: false`** (Fact or Fake): everyone who is right scores, and nobody sees who is right until the question is over. `picks` are the two answers to choose from, and around one screen every player has a key or a button of their own for each.
+- **`race: false`** (Fact or Fake and Who Da Contri?): everyone who is right scores, and nobody sees who is right until the question is over. In Fact or Fake, `picks` are the two answers to choose from, and around one screen every player has a key or a button of their own for each.
+- **`clues: 3`** (Who Da Contri?), together with `race: false`: the clues of a question come one by one, `set.secs` apart. An earlier right answer scores more, and a wrong one costs a point. Around one screen, players buzz, as in a race.
 
-**State:** `S = { v, view, mode, resume, room, hostKey, players:[{pid, name, color, dev, me, pts, best, right}], names, set:{n, level, secs}, g, saved }`, saved under `who-what-math-v1` or `who-what-fact-v1`. `resume` is what **Continue** goes back to, and `names` are the ones typed for one screen. `g` is the game in play: `{ id, n, qs, i, ph, at, ans:[{pid, ms, ok}], due, win, hold, buzz, used, look, last }`, where `ph` goes ready → open → done, and in a race around one screen open → buzz → open … → done. Pausing a game, leaving it and reloading its page all swap a question that was on screen for a new one, because people have seen it. After two hours, the players are cleared.
+**State:** `S = { v, view, mode, resume, room, hostKey, players:[{pid, name, color, dev, me, pts, best, right}], names, set:{n, level, secs}, g, saved }`, saved under `who-what-math-v1`, `who-what-fact-v1` or `who-what-contri-v1`. `resume` is what **Continue** goes back to, and `names` are the ones typed for one screen. `g` is the game in play: `{ id, n, qs, i, ph, at, ans:[{pid, ms, ok}], due, win, hold, buzz, used, look, last }`, where `ph` goes ready → open → done, and with buzzers around one screen open → buzz → open … → done. With clues it also has `clue` (the latest one that is out, from 0) and `up` (when it came), and each answer has `w` (its points). Pausing a game, leaving it and reloading its page all swap a question that was on screen for a new one, because people have seen it. After two hours, the players are cleared.
 
 **One view for everyone:** `gameState()` builds what is sent to players, and the game screen draws itself from the same object. Players rebuild it field by field in `readState()`. The answer and what explains it are only in it once the question is over.
 
@@ -372,6 +385,42 @@ Everyone sees the same claim and picks **Fact** or **Fake**, and everyone who is
 - **A new character** needs at least 4 facts and 4 fakes, and a face in `WHO` in `site/fact/index.html`. The rules then name it as well. One of the pictures on the welcome screen shows the first five, and the test says that there are five.
 
 **Which ones a game gets:** `FACTS.make()` tosses a coin for every question, so counting facts and fakes doesn't help anyone. It only makes sure that each kind gets at least a fifth. It spreads the topics out and starts with statements this browser hasn't had yet. Those it has had are kept under `who-what-fact-seen`. That's enough for about 17 mixed games of 10 before one comes back.
+
+---
+
+## Who Da Contri?
+
+Three pictures from one country: a famous person, a food and a famous thing. It is one of [the quick games](#the-quick-games). At first only the person is clear, and the other two are colored squares. The food clears up next, and then the famous thing.
+
+| Pick | Right | Wrong |
+|---|---|---|
+| Only the person is clear | 3 | -1 |
+| The person and the food | 2 | -1 |
+| All three | 1 | -1 |
+| None | 0 | |
+
+There are four countries to choose from, and one try. With four, a blind guess on the first picture is worth nothing on average, so guessing doesn't pay. Scores can go below zero.
+
+**Settings:** 5, 10 or 15 rounds, and 5, 10 or 15 seconds for each clue. In an Easy game the wrong countries are from other parts of the world, and in a Tricky one they are neighbors, or easy to mix up. The clock counts down to the next clue, and the **Next clue** button on the game screen brings it sooner. After the last clue the same button shows the answer. The answer, all three pictures with their names and everyone's points stay up for 7 seconds.
+
+**On everyone's own device,** each player picks for themselves, with a tap or the keys 1 to 4, and everyone who is right scores. Until the round is over, nobody sees who is right or what someone picked. What counts is the clue that was on the player's own screen, so a slow connection costs nothing. The round ends early when everyone has picked.
+
+**Around one screen,** for up to 6 players, whoever knows it presses their own key (Q, P, Z, M, G and J) or taps their name, and has 5 seconds to pick. The clues wait meanwhile. Right ends the round. Wrong, or no pick in time, costs a point. That country is crossed out, and the others go on, with at least 5 seconds before the answer comes.
+
+**Hidden pictures stay hidden:** for a covered picture, players' pages only get 8 x 6 colored squares. The name of the photo comes with the clue, and says nothing about what is on it. As in Fact or Fake, someone who reads the page's source can still find the answers.
+
+**The countries** are in `site/contri/questions.js`: 40 of them, with three pictures each. The top of that file says what is in a line. To add a country, add its line and run:
+
+```bash
+npm run photos
+```
+
+It gets the new photos from Wikimedia Commons, cuts them to size, and writes `site/contri/img`, `photos.js` and `credits.html`, and `dev/photos.json`. It refuses photos that aren't in the public domain or under a CC0, CC BY or CC BY-SA license. If Commons is busy, it keeps what it has and says when to run it again. The same goes for changing a photo or its cut. The test fails until the photos match the list.
+- **Look at every photo:** the right thing, sharp, and no flag, team shirt or writing that gives the country away. If there is, cut it off.
+- **Mind what countries share.** The last list in a line has the countries that are never offered beside it, because one of the pictures could be from there too.
+- **Captions** have at most 45 characters. What comes after the first comma is left out where there is no room for it.
+
+**Which ones a game gets:** `COUNTRIES.make()` starts with countries this browser hasn't had yet, from different parts of the world. Those it has had are kept under `who-what-contri-seen`, so the same ones come back after four games of 10.
 
 ---
 
@@ -453,7 +502,7 @@ S = {
 
 ## Networking: phones and online play
 
-This is written for Trivia Night. The quick games use the same transports, topics and `hi` message, with their own `state` (marked `g: 'math'` or `g: 'fact'`) and only `ans` as the player's move. On the public relays they also republish every 2 seconds while a question is open, because a lost message would matter more there. A player's page sends its answer again every 1.5 seconds until the game has it, in case the connection was down.
+This is written for Trivia Night. The quick games use the same transports, topics and `hi` message, with their own `state` (marked `g: 'math'`, `g: 'fact'` or `g: 'contri'`) and only `ans` as the player's move. On the public relays they also republish every 2 seconds while a question is open, because a lost message would matter more there. A player's page sends its answer again every 1.5 seconds until the game has it, in case the connection was down.
 
 There are two transports with the same interface, so game code doesn't care which one is in use:
 
@@ -475,7 +524,7 @@ BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'
 | `hi` | player → host | `dev` (device id), `team`, `need` (1 asks the host to resend state), and in solo `name` (asks for a seat, or renames the player) |
 | `buzz` | player → host | `dev`, `team`, `k` (`r1:3` style key of the question the player saw) |
 | `bid` | player → host | `dev`, `team`, `k` (`r4:5` style lot key), `a` (the amount on the player's button) |
-| `ans` | player → host | Trivia Night: `dev`, `team`, `k` (`r1:3:buzz` or `r1:3:bonus`), `a` (which choice, counted from 0). Quick games: `dev`, `k` (which game and question), `a` (the answer: a number in Math Battle, and 1 for fact or 0 for fake in Fact or Fake), `ms` (how long the player took) |
+| `ans` | player → host | Trivia Night: `dev`, `team`, `k` (`r1:3:buzz` or `r1:3:bonus`), `a` (which choice, counted from 0). Quick games: `dev`, `k` (which game and question), `a` (the answer: a number in Math Battle, 1 for fact or 0 for fake in Fact or Fake, and which choice, counted from 0, in Who Da Contri?), `ms` (how long the player took) |
 
 - **Solo:** `state` also has `solo`, `closed` (no free seat) and, for each player, `d`: a short hash of their device id, which is how a phone finds its own seat. The host goes by `dev` and ignores `team`, so on the room server nobody can buzz or answer for someone else. Each browser tab counts as its own device (`pickDev()`).
 - **Stale actions:** the host ignores a buzz, answer or bid whose `k` doesn't match the current question or lot, so a late message can't land on the next one. It also ignores a bid whose `a` is no longer the next price, so when two teams tap at once, the slower one sees the new price instead of paying more than it agreed to.
@@ -548,7 +597,7 @@ Each pack needs: 10 movie clues, 8 characters × 5 clues, 10 lines, the wrong ch
 ## Design system
 
 - **Fonts:** Bangers for titles and big numbers, Archivo 400–900 for body (its `wdth` axis is used for the wide ONLINE title), and Permanent Marker for the LOCAL title. Math Battle's numbers are in Archivo too, because in Bangers a 7 looks like a 1. The files are in `site/fonts/`, with their licenses, so nothing is loaded from another site and same-Wi-Fi play looks the same without the internet.
-- **Colors:** ground `#1e1442` with a halftone dot pattern, bar `#120c2c`, panels white with 3 px black borders and hard black offset shadows. Accents are red `#ff3b2f` and yellow `#ffd60a`, with green `#1fa857` for correct. Cobalt `#2647d6` is used for clue cards and the Online tile. Each game has its own color for its poster: cobalt for Trivia Night, red `#d62828` for Math Battle and purple `#8a3fd1` for Fact or Fake.
+- **Colors:** ground `#1e1442` with a halftone dot pattern, bar `#120c2c`, panels white with 3 px black borders and hard black offset shadows. Accents are red `#ff3b2f` and yellow `#ffd60a`, with green `#1fa857` for correct. Cobalt `#2647d6` is used for clue cards and the Online tile. Each game has its own color for its poster: cobalt for Trivia Night, red `#d62828` for Math Battle, purple `#8a3fd1` for Fact or Fake and teal `#00796b` for Who Da Contri?.
 - **Team colors:** `#ff4d3d`, `#2f8bff`, `#25c06a`, `#ffb000`, `#c45cff`, `#13c2cf`.
 - **Components:** `.panel`, `.btn` (with `.red`, `.yel`, `.grn`, `.ghost`, `.big`), `.chip` (team card), `.clk` (conic-gradient clock ring), `.burst`, `.cb` (card back), `.card` (3D flip card), `.mode` (the Online and Local tiles), `.way` (the choices on the Local tile), `.poster`, `.gobar` (the bar with the Start button, and the buttons of the final screen), `.held` (the yellow bar of a paused game), `.win` (who won), `.ply` (a player's card on one screen, with their buzzer or their own answers), `.gt` (genre tiles), `.pill` (player action button), `.opts` and `.opt` (answer choices), `.flow` (what comes next, and when).
 - **Responsive:** must work from 360 px phones up to 1920 px TVs with no sideways scroll. A laptop's browser window is often only about 1366 × 625, so the welcome screen, and on the setup screen the whole invite with the Start button, have to fit that. `flow.js` checks it for every game. Motion is turned off under `prefers-reduced-motion`.
@@ -568,7 +617,7 @@ To run only some of them, add their names: `npm test -- math wifi`.
 
 | Test | Covers |
 |---|---|
-| `platform.js` | Platform home shows 8 games (3 playable, 5 coming soon). Tapping a coming-soon card explains it. The playable cards open their game, and `‹ Who What` comes back. The room-code box rejects short codes and sends valid ones to the right game by their first letter. No sideways scroll on a laptop or phone. |
+| `platform.js` | Platform home shows 9 games (4 playable, 5 coming soon). Tapping a coming-soon card explains it. The playable cards open their game, and `‹ Who What` comes back. The room-code box rejects short codes and sends valid ones to the right game by their first letter. No sideways scroll on a laptop or phone. |
 | `flow.js` | Every playable game goes the same way, from what people see on the game screen and on a player's phone. Of two or three tabs that open together, exactly one runs the game. The welcome screen fits a laptop, also with a game to continue in a small window, where no picture is cut off, and on a phone everything in the pictures still fits. Online and both kinds of Local open the setup screen with the right badge. A game online can't start before somebody has joined, or once the last player has left. The whole invite and the Start bar are in sight in four sizes of laptop window. Pause, Invite, Resume, leaving and Continue, a page that Back brings to life again, a second tab, End game, the final scores, Play again and Change players or settings all work, a double tap on Start doesn't clear a paused game, not even a slow one, though going on tapping does, a double tap on Cancel doesn't press what was under it, and players read the same messages. Every way out asks first, on the game screen and on a player's phone: the link to all games, the game's name, Back, and the browser's own question for closing and reloading. Stay changes nothing, Leave goes back to where someone came from, and nobody is asked at the final scores. Space pauses on one screen, also right after clicking a button, and never starts a game. Typing a letter doesn't open the browser's search bar. A code nobody uses gets another try. On the room servers also: hellos that change nothing don't redraw the setup screen, a burst of them doesn't hold up messages to players, and invisible characters are taken out of names. |
 | `autopilot.js` | With a fake clock and nobody touching anything, the game goes from the rules to the final screen, in order and in under an hour. Buzzing without answering costs 1 point. While paused, nothing changes. The old host buttons are gone. |
 | `local-game.js` | Welcome screen → Local → buzz, wrong pick, lockout, right pick, bonus, time running out, the question ending when one choice is left, a double click that must not answer, round 2 scoring, a phone that buzzes and answers → solo with 6 players → 24-lot auction with a bidding war (spending guard caps the bid at 27) and unsold lots → full reveal → final screen, auction points match ranks, free heroes fill empty slots |
@@ -579,6 +628,8 @@ To run only some of them, add their names: `npm test -- math wifi`.
 | `math-one-screen.js` | Math Battle around one screen: names, keys, buzzing by key and by tap, the covered sum, wrong and right answers, what was typed counting when the time runs out, everyone getting it wrong, a press that came too early, pausing, leaving and reloading, which all bring another sum, skipping, the final scores, and playing alone. With six players everything fits a small laptop window, a phone and a phone on its side, and no buzzer moves. A tap on Go doesn't press what comes in its place. It opens no connection. Hours later, nothing is left to go on with. |
 | `fact.js` | Every statement's length and punctuation, no doubles, and both facts and fakes in every group. How games pick them: the right share of hard ones, never nearly all facts or all fakes, topics spread out, nothing twice, new ones first. Then a whole game with someone who plays at the game screen, a phone and a laptop: taps and arrow keys, one try, a pick while the connection is down, 1 and 2 points, who said what, what a screen reader reads out, time running out, reloading a phone and the game screen, skipping, a player who is away for a moment and one who leaves while the others wait, a tie, playing again, and a full room of twelve in a small laptop's browser window. The claim isn't sent before its question starts, nor the answer, the reason and who is right before it is over, and text from the network stays text. On the room servers also: a device without a seat can't answer. |
 | `fact-one-screen.js` | Fact or Fake around one screen: six players with two keys each, all in sight in a small laptop's browser window, picking by key and by tap, once and in secret, a press that came too early or too late, a quick row of clicks that must not press the next button too, time running out, a pause and a reload that bring another statement, the final scores, and playing alone. Then one phone for four players, upright and sideways, where a finger that slides off a button picks nothing, and for six, who all press at once. On four sizes of phone, nobody has to scroll to their buttons or to how they did, not even under the longest statements. It opens no connection. |
+| `contri.js` | Every country has three photos that match the list, are sharp and small enough, have a free license and are on the credits page, and at least five countries that are easy to mix up with it. How games pick them: four different choices with the right one anywhere, none that share a clue, new ones first. Then a whole game with someone who plays at the game screen, a phone and a laptop: one clue after the other by the clock and by the button, 3, 2, 1, 0 and -1 points, one try, a score below zero, what a screen reader reads out, a pick while the connection is down, reloads, players who leave, a pause, playing again, and a full room of twelve on a small laptop and on a television. No picture is sent before its time, nor the answer and who is right before the round is over, and text from the network stays text. |
+| `contri-one-screen.js` | Who Da Contri? around one screen: buzzing by key and by tap, a wrong pick, which is crossed out, and then a right one, no pick in 5 seconds, the clues waiting for a buzz, everyone getting it wrong, a pause that brings another country, nobody buzzing, the final scores, and playing alone. With six players and the longest names everything fits a small laptop window, two sizes of phone and a phone on its side, and no buzzer moves. It opens no connection. |
 | `wifi.js` | Own devices on one Wi-Fi, with everything outside the network blocked: the link has this computer's address, players join by link and by typing the address and code, and two tabs of one browser are two players. A phone that loses its connection notices, and comes back to its seat. When the server stops in the middle of a game, every game waits for it and goes on by itself. An address that someone typed is refused when it's wrong, and otherwise used from then on, also when the server would guess another one. When an old one no longer answers, what someone is typing in its place stays. A page from a plain file server uses the rooms of the same-Wi-Fi server next to it. |
 | `regressions.js` | Fixed bugs that should stay fixed: Setup comes back to the same question, a reload in the middle of an answer doesn't stop the game, a save from the version with a host still opens, a new team count clears auction points, buzz keys never clash, tied bids don't raise the price, the phone bar shows coins and the clock, players are told when the game screen is gone, score cards stay compact, and the home screen never scrolls sideways from 320 to 1920 px |
 | `room-rules.js` (the two room servers) | One scripted exchange, message by message, that must go the same way on Cloudflare and on the same-Wi-Fi server: joining, leaving, what is rebuilt and what is dropped, values that aren't what they should be, floods, a host key that doesn't match, and catching up after a quiet spell |
@@ -622,7 +673,7 @@ The site has no secrets. The only secret is the Cloudflare API token, kept in Gi
 - **On one screen the app judges Math Battle too:** nobody taps who was right. Players buzz and type the answer, and the rules keep that fair (see [Math Battle](#math-battle)).
 - **The fonts are in the project** instead of on Google Fonts, so games on the same Wi-Fi work without the internet.
 - **No host in Trivia Night** (December 2026): the app runs the game and gives the points. Spoken answers needed a person to judge them, so teams now pick from choices. That also removed undo, score adjustments, the answer key and jumping between rounds. The answer clock went from 5 to 10 seconds, because reading the choices takes time.
-- **A games platform:** the site is now "Who What", a grid of games in the same comic style. The trivia game is renamed "Trivia Night" and was the first playable game. Math Battle and Fact or Fake followed in December 2026. Five more are placeholder cards.
+- **A games platform:** the site is now "Who What", a grid of games in the same comic style. The trivia game is renamed "Trivia Night" and was the first playable game. Math Battle, Fact or Fake and Who Da Contri? followed in December 2026. Five more are placeholder cards.
 - **Either Join button takes any room code.** The game they join decides what players see.
 - **Always open on the home screen**, with "Continue your game" when one is in progress.
 - **Cloudflare is the production host:** static files, one Durable Object per room, and later D1 for leaderboards, all on the free plan, deployed from GitHub after tests pass.
@@ -633,7 +684,8 @@ The site has no secrets. The only secret is the Cloudflare API token, kept in Gi
 - **Auction defaults:** extras for 5–6 solo players (Ms. Marvel, Drax, Okoye, Winter Soldier, Shuri; pairs Captain America + Winter Soldier and Black Panther + Shuri), 5th = 1 point and 6th = 0, shared places on full ties.
 - **Math Battle rewards the fastest player, not the fastest connection:** times come from each player's own screen, within limits. The game always makes new sums, so there is no question list to learn.
 - **Fact or Fake comes with its statements:** its card used to promise a game where players write their own fakes. Ready-made ones are quicker to play and work for any number of players, also for one. Everyone who is right scores, so slow readers aren't left behind.
-- **Text clue cards only:** no movie frames or images, for copyright reasons.
+- **Who Da Contri? has real photos with free licenses** (December 2026), from Wikimedia Commons, with a credits page. They are in the project, so same-Wi-Fi play works without the internet. They are only cut and made smaller. Everyone who is right scores, because the clock already rewards who is early.
+- **Text clue cards only in Trivia Night:** no movie frames or images, for copyright reasons.
 
 ---
 
@@ -676,7 +728,7 @@ Chosen: **Cloudflare** (see [Cloudflare: the room server](#cloudflare-the-room-s
 - **Guessing is possible:** with choices on screen, a team can guess. The 1-point cost and the lockout are what discourage it.
 - **Network fairness in Trivia Night:** buzzes are credited by arrival time at the page that runs the game, so the person playing there has a small head start (see [Roadmap](#roadmap) item 2).
 - **Six solo players:** with 6 players, an unsold wild card can leave one slot empty, because all 23 heroes are already dealt.
-- **Questions in the source:** Trivia Night's and Fact or Fake's answers are in the page source until content moves to a server. Math Battle makes its sums on the host's screen as the game starts.
+- **Questions in the source:** The answers of Trivia Night, Fact or Fake and Who Da Contri? are in the page source until content moves to a server. Math Battle makes its sums on the host's screen as the game starts.
 - **claude.ai preview:** that copy can't reach any relay or room server, so phone buzzers and online play only work from the hosted site.
 - **Fan project:** this is a fan-made game for private game nights, not affiliated with any studio or franchise.
 

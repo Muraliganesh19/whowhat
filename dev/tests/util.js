@@ -1,11 +1,11 @@
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-// Trivia Night lives in site/trivia/, Math Battle in site/math/ and Fact or Fake in site/fact/; the platform home is site/index.html.
+// Trivia Night lives in site/trivia/, Math Battle in site/math/, Fact or Fake in site/fact/ and Who Da Contri? in site/contri/; the platform home is site/index.html.
 // ctx.broker is set when testing against the local MQTT relays, and null when testing the Cloudflare room server.
 const bq = (ctx, sep) => ctx.broker ? `${sep}broker=${encodeURIComponent(ctx.broker)}` : '';
 const homeUrl = ctx => `${ctx.base}${bq(ctx, '?')}`;
 const hostUrl = ctx => `${ctx.base}trivia/${bq(ctx, '?')}`;
 const quickUrl = game => (ctx, room) => `${ctx.base}${game}/${room ? `?room=${room}` : ''}${bq(ctx, room ? '&' : '?')}`;
-const mathUrl = quickUrl('math'), factUrl = quickUrl('fact');
+const mathUrl = quickUrl('math'), factUrl = quickUrl('fact'), contriUrl = quickUrl('contri');
 const playerUrl = (ctx, room) => `${ctx.base}trivia/?room=${room}${bq(ctx, '&')}`;
 // The saved game, on the screen that runs it (the tests call that page "host"). The storage key predates the rename and is kept so saved games still load.
 const state = page => page.evaluate(() => JSON.parse(localStorage.getItem('marvel-trivia-night-v1')));
@@ -40,4 +40,4 @@ const hidden = (page, sels) => page.evaluate(sels => sels.map(sel => {
   const all = [...document.querySelectorAll(sel)].filter(e => e.getClientRects().length);
   return all.length ? all.filter(e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2; return r.top < 0 || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight || ![r.top + 5, r.top + r.height / 2, r.bottom - 5].every(y => e.contains(document.elementFromPoint(x, y))); }).length : 1;
 }).reduce((x, y) => x + y), sels.split(', '));
-module.exports = { hidden, freePort, sleep, jump, choice, homeUrl, hostUrl, playerUrl, mathUrl, factUrl, state, assert, newPage, setClock, roomOf, until, noErrors };
+module.exports = { hidden, freePort, sleep, jump, choice, homeUrl, hostUrl, playerUrl, mathUrl, factUrl, contriUrl, state, assert, newPage, setClock, roomOf, until, noErrors };

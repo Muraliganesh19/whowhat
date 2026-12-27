@@ -1,4 +1,4 @@
-/* The look the quick games share (Math Battle and Fact or Fake): the players on the setup screen, the page around a question, scores
+/* The look the quick games share (Math Battle, Fact or Fake and Who Da Contri?): the players on the setup screen, the page around a question, scores
    and player screens. Load it after shared.css and before the game's own <style>, which sets the game's color with --own and --dots. */
 body{grid-template-rows:auto minmax(0,1fr)}
 #top{justify-content:space-between}
