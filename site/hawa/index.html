@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPL HAWA · Who What</title>
+<meta name="description" content="Guess the cricketer from three clues: his IPL teams, what he does, and what he is famous for. They come one by one. Name him early for more points. A fan-made game.">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../shared.css">
+<link rel="stylesheet" href="../quick.css">
+<style>
+:root{--own:#c2410c;--dots:#d95a22}
+
+/* drawn pictures, for the poster and the reel: a batter, bat and ball, and the stumps */
+.dp{display:block;background:#fff;border:3px solid #000;border-radius:10px;box-shadow:4px 4px 0 #000;overflow:hidden;position:relative}
+.dp svg{display:block;width:100%;height:100%}
+.fan{position:absolute;right:clamp(20px,4vw,64px);top:50%;transform:translateY(-50%);z-index:1;display:flex;align-items:center}
+.fan .dp{width:clamp(84px,min(10.5vw,19vh),160px);aspect-ratio:4/5}
+.fan .dp+.dp{width:clamp(92px,min(11.5vw,21vh),176px);aspect-ratio:4/3;margin-left:-10px}
+.fan .dp:nth-child(1){transform:rotate(-5deg);z-index:2}.fan .dp:nth-child(2){transform:translateY(-22%) rotate(3deg)}.fan .dp:nth-child(3){transform:translate(-14%,34%) rotate(-3deg)}
+@media(min-width:861px){.poster .pt{max-width:min(660px,55%)}}
+@media(max-width:860px){.poster{display:flex;flex-direction:column;align-items:flex-start;gap:34px;padding-bottom:40px}.poster .pt{order:0}.fan{order:1;position:relative;right:auto;top:auto;transform:none;align-self:center}}
+
+/* welcome screen: the moving pictures in the demo reel. They must also make sense standing still, for people who turn motion off. */
+.c1{gap:4%!important}
+.c1 .dp,.c2 .dp{height:min(52cqh,24cqw);aspect-ratio:4/3;flex:none}
+.c1 .dp:first-child,.c2 .dp:first-child{aspect-ratio:4/5}
+.c1 .dp:nth-child(1){transform:rotate(-4deg)}.c1 .dp:nth-child(2){transform:rotate(2deg)}.c1 .dp:nth-child(3){transform:rotate(-2deg)}
+.c1 .burst{position:absolute;right:4%;bottom:3%;width:min(34%,60cqh);animation:cpop 6s infinite}
+.c1 .burst>span{font-size:min(clamp(18px,2.4vw,34px),17cqh)}
+@keyframes cpop{0%,30%{transform:scale(0) rotate(-14deg)}38%{transform:scale(1.14)}43%,94%{transform:none}100%{transform:scale(0)}}
+.c2,.c2 .cr{gap:3%!important}
+.c2{flex-direction:column}
+.c2 .cr{position:relative;width:min(100%,560px);height:27%;display:flex;align-items:center;justify-content:center;background:#fff;color:#111;border:3px solid #000;border-radius:10px;box-shadow:4px 4px 0 #000;overflow:hidden;padding:0 8px;font-weight:800;font-size:min(clamp(13px,1.5vw,22px),9cqh,4.2cqw);line-height:1.15;text-align:center}
+.c2 .cr i{position:absolute;inset:0;display:grid;place-items:center;background:#cfc9e2;font:400 1.5em/1 var(--d);letter-spacing:.02em;animation:cclear 8s infinite steps(1,end)}
+.c2 .cr:nth-child(3) i{animation-name:cclear2}
+@keyframes cclear{0%,30%{opacity:1}31%,96%{opacity:0}97%,100%{opacity:1}}
+@keyframes cclear2{0%,60%{opacity:1}61%,96%{opacity:0}97%,100%{opacity:1}}
+.c3{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:3%!important;align-items:end!important;padding-bottom:0!important}
+.c3 div{height:var(--h);display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 0;border:3px solid #000;border-bottom:0;border-radius:10px 10px 0 0;background:var(--tc);color:#000;font-weight:800;font-size:min(clamp(13px,1.2vw,18px),4.4cqw);line-height:1.15;text-align:center;transform-origin:bottom;animation:cgrow 7s infinite cubic-bezier(.3,1.3,.5,1);animation-delay:var(--w)}
+.c3 b{font:400 clamp(30px,3.6vw,56px)/1 var(--d)}
+@keyframes cgrow{0%,4%{transform:scaleY(0)}18%,92%{transform:none}98%,100%{transform:scaleY(0)}}
+.c4{flex-direction:column;gap:12px!important}
+.c4 .cl{width:min(100%,430px);display:grid;grid-template-columns:22px minmax(0,1fr) auto 48px;gap:12px;align-items:center;background:#fff;color:#111;border:3px solid #000;border-radius:999px;padding:6px 16px 6px 10px;font-weight:800;font-size:clamp(15px,1.3vw,19px);animation:crow 6s infinite;animation-delay:var(--w)}
+.c4 i{width:22px;height:22px;border-radius:50%;border:2px solid #000;background:var(--tc)}
+.c4 small{font-size:14px;font-weight:600;color:var(--mut)}
+.c4 em{font:400 clamp(24px,2.2vw,32px)/1 var(--d);text-align:right}
+@media(max-width:600px){.c4 .cl{grid-template-columns:16px minmax(0,1fr) auto 34px;gap:7px;padding:5px 10px 5px 7px}.c4 i{width:16px;height:16px}.c4 small{font-size:12.5px}}
+.c4 .ok{background:#d4f6e1}.c4 .no{background:#ffe1dd}
+@keyframes crow{0%,3%{opacity:0;transform:translateX(-40px)}9%,88%{opacity:1;transform:none}94%,100%{opacity:0}}
+
+/* the three clues, one under the other. .shot is the room there is for them. Each has its place from the start, so nothing moves when one comes.
+   The size of the text follows from that room as well: --u is one line of a clue */
+.qh .rn{color:#a8360a}
+.qh .tag{flex:none;font-weight:800}
+.qh .tag.pro{background:var(--yel);color:#000;border:3px solid #000;padding:3px 14px}
+.game .clk{width:clamp(62px,min(8vw,10vh),112px)}
+.game .clk b{font-size:clamp(25px,min(3.4vw,4.2vh),48px)}
+.round{container-type:inline-size;margin-top:clamp(8px,1vw,14px)}
+.shot{container-type:size;height:min(100vh - var(--off,440px),66cqw,430px);min-height:min(190px,66cqw)}
+.clues{--u:clamp(14px,min(8cqh,4.7cqw),var(--big,30px));height:100%;display:grid;grid-template-rows:minmax(0,1.2fr) minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(5px,2.6cqh,12px);font-size:var(--u)}
+.clue{position:relative;margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;border:3px solid #000;border-radius:10px;overflow:hidden;background:#fff;color:#111;min-height:0}
+.clue>b{align-self:stretch;display:grid;place-items:center;min-width:2em;padding:0 .3em;background:var(--yel);border-right:3px solid #000;font:400 1.35em/1 var(--d)}
+.clue>div{min-width:0;padding:0 .6em;font-weight:800;line-height:1.16;text-wrap:balance;overflow-wrap:anywhere}
+.clue h3{margin:0 0 .1em;font:700 max(12px,.62em)/1.2 Archivo,sans-serif;color:var(--mut)}
+.clue p{margin:0}
+.clue.off{background:#cfc9e2}.clue.off>b{background:#b9b1d3}
+.clue.off p{font:400 1.25em/1.1 var(--d);letter-spacing:.02em;color:#3d3561}
+.clue.new>div{animation:cshow .45s}
+@keyframes cshow{0%{opacity:0;transform:translateX(24px)}100%{opacity:1;transform:none}}
+.teams{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:.18em .1em}
+.teams li{display:flex;align-items:center}
+.teams li+li::before{content:'›';font-weight:900;padding:0 .22em 0 .12em}
+.tm{display:grid;justify-items:center;border:2px solid #000;border-radius:7px;background:var(--bg);color:var(--fg);padding:.1em .45em;font-weight:900;line-height:1.1;white-space:nowrap}
+.tm small{font-size:.5em;font-weight:700}
+.teams:has(>:nth-child(4)){font-size:.86em;row-gap:.12em}
+@container (max-width:720px),(max-height:215px){.tm small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}      /* the short names have to do, but a screen reader still says the long ones */
+.teams:has(>:nth-child(5)) small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}      /* five or six long names don't fit on one line */
+@container (max-width:420px){.clue:nth-child(2) p{font-stretch:84%}}      /* “Wicketkeeper-batter, New Zealand” on one line */
+@container (max-height:150px){.clue h3{display:none}.clue.off p{font-size:1.1em}.clues{--u:clamp(12.5px,min(12cqh,4cqw),20px);gap:4px}.clue{border-width:2px}.clue>b{border-right-width:2px}.teams:has(>:nth-child(5)){font-size:.8em;row-gap:1px}.tm{padding-block:0;border-width:1.5px}}
+.ans{text-align:center;margin:0 0 clamp(8px,1vw,14px)!important;font-size:clamp(30px,min(4.4vw,7vh),68px);line-height:1;color:#111}
+.ans b{font-weight:400;color:#d81200}
+@media(prefers-reduced-motion:reduce){.clue.new>div{animation:none!important}}
+
+/* the four names */
+.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1vw,14px);width:100%}
+.pad :is(button,span){display:flex;align-items:center;justify-content:center;gap:.5em;min-height:clamp(56px,9vh,88px);border:3px solid #000;border-radius:12px;background:#fff;color:#111;padding:6px 10px;font:800 clamp(16px,1.5vw,23px)/1.1 Archivo,sans-serif;text-align:center;overflow-wrap:anywhere;user-select:none;-webkit-user-select:none}
+.pad button{box-shadow:0 5px 0 #000;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.pad button:active:not([disabled]),.pad button[aria-pressed=true]{transform:translateY(3px);box-shadow:0 2px 0 #000}
+.pad button[disabled]{cursor:default;opacity:.45}
+.pad button[aria-pressed=true]{opacity:1;background:var(--yel)}
+.pad .ok{background:var(--grn);color:#fff}
+.pad .out{background:#d9d6e3;color:#5a5470;text-decoration:line-through;text-decoration-thickness:3px}
+.pad .none{color:#a49fb6}
+.pad kbd{flex:none;background:#111;color:#fff;border-radius:6px;min-width:28px;height:28px;display:inline-grid;place-items:center;font-size:16px;font-weight:800;padding:0 6px}
+@media not all and (hover:hover) and (pointer:fine){.pad kbd{display:none}}
+.round+.pad{margin-top:clamp(10px,1.2vw,16px)}      /* on a television that nobody plays on, they are under the clues */
+.game:not(.one) .round:has(+.pad) .shot{--off:500px}
+
+
+/* who got it */
+.votes{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:center;margin-top:clamp(10px,1.2vw,16px)}
+.votes>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.votes h3{font-size:clamp(20px,1.7vw,26px);color:var(--mut)}
+.votes span{max-width:100%;display:inline-flex;align-items:center;gap:7px;border:3px solid #000;border-radius:999px;padding:2px 12px 2px 5px;font-weight:800;background:#fff}
+.votes span::before{content:'';flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #000;background:var(--tc)}
+.votes .ok{background:#d4f6e1}.votes .no{background:#ffe1dd}
+.votes em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.votes b{flex:none}
+.verd.ok{background:#177f41}
+.pw .panel,.pw .verd,.pw .pad{max-width:940px}      /* a player's laptop */
+.panel+.verd{order:-1}
+.pbody .plost,.pbody .held{order:-2}
+.qh+.nxt{margin:2px 0 0!important;text-align:left}
+@media(max-width:860px){.pad+.verd{order:1}}
+
+/* everyone around one screen: the clues get all the height that is left, and the names are beside them */
+.game.one .mid{align-items:stretch}
+.game.one .round{display:grid;grid-template-rows:auto minmax(0,1fr);container-type:size;min-height:170px;margin-top:8px}
+.game.one .round>.shot{grid-row:2;height:auto;min-height:0}
+.game.one .side{display:grid}
+.game.one .side .pad{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr)}
+.game.one .panel>.low{min-height:56px}
+.low .nxt{margin:8px 0 0!important}
+.low .verd{margin-top:8px!important}
+
+@media(min-width:861px) and (max-height:820px){#stage{--sp:14px}.game,.game .wrap{gap:14px}.game .panel{padding-block:14px}.shot{--off:390px}.game:not(.one) .round:has(+.pad) .shot{--off:360px}}   /* a small laptop shows it all without scrolling */
+@media(min-width:861px) and (max-height:740px){#stage{--sp:10px}.game .panel{padding-block:10px}.shot{--off:372px}.game:not(.one) .round:has(+.pad) .shot{--off:330px}
+  .game .rank:has(>:nth-child(9)){gap:1px}.game .rank:has(>:nth-child(9)) li{padding-block:0}.verd{padding-block:6px}}
+.pw .shot{--off:330px}
+@media(min-width:1600px) and (min-height:900px){       /* a TV is read from the sofa */
+  .wrap:has(>.game){max-width:1560px}
+  .game:not(.one){grid-template-columns:minmax(0,1fr) 400px}
+  .shot{--big:42px;height:min(100vh - var(--off,440px),66cqw,560px)}
+  .game .said li,.votes span{font-size:22px}
+  .game .qh .tag,.game .rank li{font-size:21px}
+  .game .nxt{font-size:19px}
+  .game:not(.one):has(.rank>:nth-child(7)) .round .shot{--off:660px}.game:not(.one):has(.rank>:nth-child(7)) .round:has(.ans) .shot{--off:630px}      /* more players under the clues */
+}
+@media(max-width:860px){
+  .game.one .side,.game.one.bz .side{display:block;order:1}
+  .game.one.bz .cards{display:grid}.game.one.bz .ctrl{display:flex}
+  .game.one .cards{order:2}.game.one .ctrl{order:3}
+  .game.one>.wrap>.panel{order:0}
+  .game.one .side .pad{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  .pad{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pad :is(button,span){min-height:clamp(48px,8.4vh,72px);font-size:18px}
+  .shot,.pw .shot{--off:300px}
+  .votes{justify-content:flex-start}
+  .qh .tag.pro{padding:2px 10px;font-size:15px}
+  .game:not(.one) .qh .clk,.pw .qh .clk{width:50px}.game:not(.one) .qh .clk b,.pw .qh .clk b{font-size:21px}
+  .game.one{gap:10px!important}
+  .game.one .panel{padding:8px 12px}
+  .game.one .clk{width:46px}.game.one .clk b{font-size:19px}
+  .game.one .round{min-height:150px;margin-top:6px}
+  .game.one .panel>.low{min-height:58px}.low .rest{display:none}.game.one .low .verd{font-size:15px;font-stretch:80%;line-height:1.3;padding:4px 10px;margin-top:6px!important}
+  .game.one .side .pad :is(button,span){min-height:44px;font-size:16px;padding:4px 8px}
+  .game.one .cards:has(>:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
+  .game.one button.ply{min-height:54px;padding:4px 10px}
+  .game.one:has(.ans) .side{display:none}      /* the answer is above the clues, which can use the room */
+}
+@media(max-width:600px) and (max-height:700px){#stage:has(.game.one){--sp:9px}.game.one{gap:8px!important}.game.one>.wrap{gap:8px!important}.game.one .panel{padding-block:4px}.game.one .clk{width:42px}.game.one .cards,.game.one .side .pad{gap:7px 8px!important}.game.one .side .pad :is(button,span){padding-block:1px}.game.one .ctrl{min-height:40px}.game.one .ctrl .btn{padding-block:7px;font-size:15px;min-height:40px}.game.one .round{min-height:132px}.game.one .low .verd{font-size:14px}.low .nxt{margin-top:4px!important;font-size:15px;line-height:1.3}}
+@media(max-height:480px) and (min-width:500px),(max-height:500px) and (min-width:600px){       /* a phone held sideways: the names are beside the clues */
+  #stage{--sp:8px}
+  .game,.game .wrap,.game.one,.game.one>.wrap{gap:10px}
+  .panel{padding:8px 14px 10px!important}
+  .qh .clk{width:46px!important}.qh .clk b{font-size:19px!important}
+  .phd{padding-block:3px}
+  .verd{font-size:17px;padding:5px 16px}
+  .panel{position:relative}
+  .qh+.nxt{position:absolute;inset:14px 0 auto;text-align:center}
+  .shot{--off:150px}.pw .shot{--off:174px}
+  .ans{font-size:30px;margin-bottom:6px!important}
+  .game:not(.one){grid-template-columns:minmax(0,1fr)}
+  .pw .pbody:has(>.pad),.game:not(.one):has(.wrap>.pad){display:grid;grid-template:none/minmax(0,1fr) 200px;align-items:start;gap:10px 14px}
+  .pw .pbody>.pad{grid-area:auto}
+  .game:not(.one)>.wrap{display:contents}
+  .game:not(.one) :is(.said,.wrap:last-child>.panel){order:3}
+  .pbody>.pad,.game:not(.one) .wrap>.pad{grid-template-columns:minmax(0,1fr)}
+  .pad :is(button,span){min-height:44px;font-size:17px}
+  .pbody:has(.pad)>:not(.panel,.pad),.game:not(.one) :is(.verd,.said,.ctrl,.wrap:last-child>.panel){grid-column:1/-1}
+  .game.one:not(.wide){grid-template:auto minmax(0,1fr) auto/minmax(0,1.25fr) minmax(0,1fr)}
+  .game.one:not(.wide)>.wrap>.panel{grid-area:1/1/3/2}
+  .game.one:not(.wide) .ctrl{grid-area:3/1/4/2}
+  .game.one:not(.wide) .side,.game.one:not(.wide,.bz) .side{display:block;grid-area:1/2/2/3}
+  .game.one:not(.wide) .cards,.game.one.bz .cards{display:grid;grid-area:2/2/4/3;align-content:start}
+  .game.one .cards:has(>:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
+  .game.one .side .pad{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .game.one .round{min-height:92px;margin-top:4px}
+  .game.one .panel>.low{min-height:42px}.low .rest{display:none}.game.one .low .nxt{margin-top:4px!important}.game.one .low .verd{font-size:14px;font-stretch:80%;line-height:1.25;padding:3px 8px;margin-top:4px!important}
+  button.ply{min-height:50px;padding:4px 10px}
+}
+@media(max-width:600px),(max-height:500px) and (min-width:600px){       /* five or six players on a phone: the name has a line of its own, and +1 or −1 takes the place of the key */
+  .game.one .cards:has(>:nth-child(5)) button.ply{grid-template-columns:auto minmax(0,1fr);gap:0 6px;padding:1px 8px;min-height:50px}
+  .game.one .cards:has(>:nth-child(5)) button.ply>b{grid-area:1/1/2/3!important;font-size:15px;line-height:1.2}
+  .game.one .cards:has(>:nth-child(5)) button.ply>:is(kbd,small){grid-area:2/1!important;min-width:26px;height:22px;font-size:14px;line-height:1;padding:2px 7px}
+  .game.one .cards:has(>:nth-child(5)) button.ply>em{grid-area:2/2!important;justify-self:end;font-size:23px}
+  .game.one .cards:has(>:nth-child(5)) button.ply:has(>small:not(:empty))>kbd{display:none}
+}
+</style>
+</head>
+<body>
+<header id="top">
+  <a class="plat" href="../index.html" title="All Who What games">‹ Who What</a>
+  <button class="brand" data-a="home">IPL HAWA</button>
+  <div class="tools"><button class="tb" id="b-hold" data-a="hold" hidden>Pause</button><button class="tb" id="b-ph" data-a="invite" hidden>Invite</button><button class="tb" id="b-snd" data-a="mute">Sound on</button><button class="tb" id="b-fs" data-a="fs">Full screen</button></div>
+</header>
+<main id="stage"><p class="fine">Loading the game…</p></main>
+<div id="modal" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<p id="aloud" class="hush" role="status"></p>
+<script src="../qrcode.js"></script>
+<script src="../shared.js"></script>
+<script src="../quick.js"></script>
+<script src="questions.js"></script>
+<script>
+'use strict';   // keeps the functions below inside this block, so they can't replace the ones with the same names in quick.js
+/* What makes this quick game IPL HAWA. The lobby, players, clock, scores and messages are in quick.js, which also explains these names.
+   A question is {c: the cricketer, opts: four names, a: which of them is right}. Players get:
+   o  the four names
+   h  the three clues: his teams ('MI GT MI'), what he does, and what he is famous for. One that hasn't come yet is '' */
+{
+const LEVELS={easy:'Easy', tricky:'Tricky'}, ANSWER_MS=5000, {TEAMS}=CRICKETERS;
+const KINDS=['His IPL teams, in order','What he does','Famous for'], HIDDEN=['His teams?','What does he do?','Famous for?'];
+const worthNow=q=>3-q.clue;
+const hints=q=>{ const x=CRICKETERS.find(q.c); return [x.teams.join(' '), CRICKETERS.what(x), x.fame]; };
+const teamsOf=h=>h.split(' ').filter(t=>Object.hasOwn(TEAMS,t));        // of what came over the network, only real teams
+
+/* ---------- the clues ---------- */
+const tags=(list,full=true)=>`<ol class="teams">${list.map(t=>`<li><span class="tm" style="--bg:${TEAMS[t][1]};--fg:${TEAMS[t][2]}">${t}${full?`<small>${TEAMS[t][0]}</small>`:''}</span></li>`).join('')}</ol>`;
+let last='';                              // the clue that was drawn last. A clue only moves into view when it is new, not whenever the page is drawn again
+function clues(st){
+  const q=st.q, key=q.k+q.clue, fresh=key!==last && q.ph==='open'; last=key;
+  return `<div class="shot"><div class="clues">${KINDS.map((t,i)=>{
+    const h=q.h[i], on=h!=='';
+    return `<section class="clue${on?'':' off'}${fresh && on && i===q.clue?' new':''}"><b aria-hidden="true">+${3-i}</b><div>${on?`<h3>${t}</h3>${i?`<p>${esc(h)}</p>`:tags(teamsOf(h))}`:`<p>${HIDDEN[i]}</p>`}</div></section>`; }).join('')}</div></div>`;
+}
+
+/* ---------- the four names ----------
+   Buttons for whoever can answer now. Otherwise they are only there to read: on a screen that nobody plays on, and around one screen until
+   someone buzzes. Names that were already tried there are crossed out. */
+function pad(){
+  const st=V.st, q=st.q, many=!PHONE && around(), tried=many ? S.g.ans.filter(x=>!x.ok).map(x=>x.a) : [];
+  if (q.ph==='ready') return `<div class="pad" aria-hidden="true">${'<span class="none">?</span>'.repeat(4)}</div>`;
+  if (q.ph==='done' || V.me<0) return `<div class="pad" role="group" aria-label="The cricketers">${q.o.map((n,i)=>`<span${q.ph==='done' && i===q.a?' class="ok"':tried.includes(i)?' class="out"':''}>${esc(n)}</span>`).join('')}</div>`;
+  const off=!canType(), mine=PHONE && IN.k===q.k ? IN.a : null;          // not on the game screen, which may be the one that everybody looks at
+  return `<div class="pad" role="group" aria-label="Which cricketer?">${q.o.map((n,i)=>tried.includes(i)?`<span class="out">${esc(n)}</span>`:`<button data-d="${i}" aria-pressed="${mine===i}"${off?' disabled':''}><kbd>${i+1}</kbd>${esc(n)}</button>`).join('')}</div>`;
+}
+const open=st=>`<div class="round">${clues(st)}</div>${!PHONE && own() && V.me<0 ? pad() : ''}`;
+function verdict(st,me,a){
+  const q=st.q;
+  if (q.ph==='open') return a ? ['','Locked in! Waiting for the others…'] : IN.sent && IN.k===q.k ? ['','Answer sent…'] : null;
+  if (a && a.ok) return ['ok',`You got it! +${plural(a.w,'point')}`];
+  return a ? ['no','Not this time. −1 point'] : ['','No pick from you, so no points.'];
+}
+
+/* ---------- the answer ---------- */
+function votes(st){                       // who was right, and for how much
+  const q=st.q, of=f=>st.players.map((p,i)=>{ const x=q.ans.find(y=>y.i===i); return f(x) ? `<span class="${!x?'':x.ok?'ok':'no'}" style="--tc:${p.c}"><em>${esc(p.n)}</em>${x?`<b>${x.ok?'+'+x.w:'−1'}</b>`:''}</span>` : ''; }).join('');
+  return `<div class="votes">${[['Right',of(x=>x && x.ok)],['Wrong',of(x=>x && !x.ok)],['No pick',of(x=>!x)]].map(([h,L])=>L?`<div><h3>${h}</h3>${L}</div>`:'').join('')}</div>`;
+}
+function answer(st){
+  const q=st.q;
+  return `<div class="round"><h2 class="ans">It’s <b>${esc(q.o[q.a]||'')}</b>!</h2>${clues(st)}</div>${st.players.length>1 && (PHONE || own())?votes(st):''}`;            // around one screen, the players' cards show who was right
+}
+
+/* ---------- which cricketers this device has already had, oldest first ---------- */
+const SEEN='who-what-hawa-seen';
+const seen=()=>{ try { const a=JSON.parse(localStorage.getItem(SEEN)); return Array.isArray(a)?a:[]; } catch(e){ return []; } };
+function had(L){ const t=L.map(q=>q.c); try { localStorage.setItem(SEEN,JSON.stringify([...seen().filter(x=>!t.includes(x)),...t])); } catch(e){} return L; }
+
+/* ---------- drawn pictures, for the poster and the reel ---------- */
+const G4='stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+const DRAWN=[
+  // a batter in a helmet, with a question mark for a face
+  `<svg viewBox="0 0 120 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 0h120v150H0z" fill="#8fd3ff"/><path d="M0 122h120v28H0z" fill="#58b368"/><g ${G4}><path d="M14 154c0-32 18-44 46-44s46 12 46 44z" fill="#ff8226"/><path d="M46 112l14 14 14-14" fill="none"/><path d="M34 62h52v24c0 16-12 26-26 26S34 102 34 86z" fill="#fff"/><path d="M26 66C22 34 40 20 60 20s38 14 34 46z" fill="#1b2440"/><path d="M20 66h80l8 9H20z" fill="#1b2440"/><path d="M60 20v14" stroke="#ff8226"/></g><text x="60" y="104" text-anchor="middle" font-family="Bangers" font-size="34" fill="#c4121f">?</text></svg>`,
+  // bat and ball
+  `<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 0h160v120H0z" fill="#ffe08a"/><g ${G4}><g transform="rotate(48 70 62)"><path d="M63 -8h14v36H63z" fill="#c4121f"/><path d="M63 2h14M63 12h14" stroke-width="3"/><path d="M54 30q16-10 32 0v72q-16 12-32 0z" fill="#e2b26b"/><path d="M70 40v58" stroke-width="3" stroke="#9a6a2c"/></g><circle cx="122" cy="80" r="19" fill="#d5202b"/></g><path d="M112 66q12 14 4 31M119 63q12 16 4 34" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="4 3"/></svg>`,
+  // the stumps, with the bails in the air
+  `<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 0h160v120H0z" fill="#9adcf5"/><path d="M0 96h160v24H0z" fill="#58b368"/><path d="M34 120l16-24h60l16 24z" fill="#e2c58f"/><g ${G4} fill="#ffd60a"><path d="M52 40h10v64H52zM75 40h10v64H75z"/><path d="M98 40h10v64H98z" transform="rotate(16 103 104)"/><path d="M50 20h22v7H50z" transform="rotate(-24 61 23)"/><path d="M90 14h22v7H90z" transform="rotate(28 101 17)"/></g></svg>`
+];
+const card=i=>`<div class="dp">${DRAWN[i]}</div>`;
+
+function demoSlides(){
+  const bar=(n,t,h,c,k)=>`<div style="--h:${h}%;--tc:${c};--w:${(k*.3).toFixed(1)}s"><b>${n}</b>${t}</div>`;
+  const row=(c,n,t,p,k)=>`<div class="cl ${p[0]==='+'?'ok':'no'}" style="--tc:${c};--w:${(k*.5).toFixed(1)}s"><i></i><span>${n}</span><small>${t}</small><em>${p}</em></div>`;
+  return [
+    ['Who is the cricketer?','Three clues about one IPL player: his teams, what he does, and what he is famous for.',
+      `<div class="sc c1">${card(0)}${card(1)}${card(2)}${burst('Howzat!','#1fa857')}</div>`],
+    ['One clue at a time','At first you only see his teams. Pick a name, or wait: what he does comes next, then what he is famous for.',
+      `<div class="sc c2"><div class="cr">${tags(['MI','GT','MI'],false)}</div><div class="cr">All-rounder, India<i>What does he do?</i></div><div class="cr">Captained a brand-new team to the title, in 2022<i>Famous for?</i></div></div>`],
+    ['Early is worth more','Right on his teams alone is 3 points, then 2, then 1. A wrong pick costs a point, so don’t just guess.',
+      `<div class="sc c3">${bar('+3','Teams',88,'#ffd60a',0)}${bar('+2','and role',66,'#6fe0a0',1)}${bar('+1','All three',46,'#8fd3ff',2)}${bar('−1','Wrong',34,'#ff8a80',3)}</div>`],
+    ['Know him, or wait?','You get one try in each round. Play 5, 10 or 15 rounds, easy or tricky.',
+      `<div class="sc c4">${row('#2f8bff','Asha','on the teams','+3',0)}${row('#25c06a','Ravi','on the role','+2',1)}${row('#ffb000','Mei','too soon','−1',2)}</div>`]
+  ];
+}
+const ART=`<div class="fan" aria-hidden="true">${card(0)}${card(1)}${card(2)}</div>`;
+const NOTES={easy:'Easy: the wrong names never played for any of his teams.', tricky:'Tricky: the wrong names all played for one of his teams too.'};
+const CLUES='There are three clues about one IPL player. At first you only see his teams, in order. What he does comes next, and then what he is famous for.';
+const POINTS='Right with only his teams showing: 3 points. With what he does too: 2 points. With all three: 1 point.';
+quickGame({
+  id:'hawa', name:'IPL HAWA', save:'who-what-hawa-v1', one:'round', many:'Rounds',
+  counts:[5,10,15], clocks:[5,10,15], levels:LEVELS, set:{n:10, level:'easy', secs:10},
+  slides:demoSlides(), art:ART,
+  about:{own:'Guess the cricketer from three clues: his IPL teams, what he does, and what he is famous for. The sooner you know him, the more you score.',
+    one:'Guess the cricketer from three clues: his IPL teams, what he does, and what he is famous for. Buzz when you know him. The sooner, the better.'},
+  rules:{own:[CLUES,'Pick one of the four names now, or wait for the next clue. You get one try, and your pick stays secret until the round is over.',POINTS,'A wrong pick costs 1 point. No pick is 0 points. Everyone who is right scores.'],
+    one:[CLUES,`Know him? ${TOUCH?'Tap your name':'Press your key, or tap your name'}. Then you have ${ANSWER_MS/1000} seconds to pick him from the four.`,POINTS,'Wrong, or no pick in time: you lose 1 point and sit that round out, and the others go on.']},
+  tip:'Everyone plays for themselves. The sooner you’re right, the more you score.',
+  note:set=>`${NOTES[set.level]} Teams are up to ${CRICKETERS.UPTO}, with today’s team names. A game by fans, not connected to the IPL or any team.`,
+  race:false, clues:3, answerMs:ANSWER_MS, ask:'pick the cricketer', word:(st,a)=>st.q.o[a], showMs:7000, under:true,
+  make:set=>had(CRICKETERS.make(set.n,set.level,seen())),
+  swap:(q,qs,set)=>had([CRICKETERS.swap(qs,set.level,seen())])[0],
+  show:(q,clue)=>({o:q.opts, h:hints(q).map((x,i)=>i<=clue?x:'')}),
+  reveal:q=>({h:hints(q)}),
+  read:(q,N,T)=>{ const L=(a,n,len)=>Array.from({length:n},(_,i)=>T(Array.isArray(a)?a[i]:'',len)); return {o:L(q.o,4,30), h:L(q.h,3,70)}; },
+  tag:st=>st.q.ph==='open' || st.q.ph==='buzz' ? `<span class="tag pro">★ ${plural(worthNow(st.q),'point')}</span>` : `<span class="tag">${LEVELS[st.set.level]}</span>`,
+  open, done:answer, verdict, pad,
+  press:d=>send(Number(d)),
+  key:k=>({1:'0', 2:'1', 3:'2', 4:'3'})[k]||'',
+  stat:p=>p.r+' right',
+  aloud:(st,me)=>{ const q=st.q, names=q.o && q.o.join(', ').replace(/, (?=[^,]*$)/,' or ');
+    if (q.ph==='done') return `${me>=0?verdict(st,me,q.ans.find(x=>x.i===me))[1].replace(/\w$/,'$&.')+' ':''}It’s ${q.o[q.a]}. ${q.h[1]}. ${q.h[2]}.`;
+    return q.ph==='open' ? `${q.clue ? `${q.h[q.clue]}.` : `Round ${q.i+1}. ${names}? His teams: ${teamsOf(q.h[0]).map(t=>TEAMS[t][0]).join(', then ')}.`} ${plural(worthNow(q),'point')}.` : ''; }
+});
+}
+</script>
+</body>
+</html>

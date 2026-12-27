@@ -12,6 +12,7 @@ const { startServer, startRelay } = require('./lib');
   console.log(`  Math Battle:   http://localhost:8080/math/?broker=${broker}`);
   console.log(`  Fact or Fake:  http://localhost:8080/fact/?broker=${broker}`);
   console.log(`  Who Da Contri: http://localhost:8080/contri/?broker=${broker}`);
+  console.log(`  IPL HAWA:      http://localhost:8080/hawa/?broker=${broker}`);
   console.log('\n  Without ?broker=… the page uses the real public relays instead.');
   console.log('  To try the Cloudflare room server instead, run: npm run cf:dev');
   console.log('  To play with other devices on your Wi-Fi, run: npm run lan');
