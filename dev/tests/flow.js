@@ -91,7 +91,7 @@ async function play(browser, name, url) {        // a game online with one playe
   await p.click('.held [data-a=hold]'); U.assert(!await p.isVisible('.held'), say('Resume goes on'));
 
   // leaving, and a second tab
-  await p.click('.brand'); await p.waitForSelector('[data-a=resume]'); U.assert((await p.textContent('[data-a=resume]')).includes('Continue your online game'), say('leaving offers to continue'));
+  await p.click('.brand'); await p.click('#modal [data-a=leave]'); await p.waitForSelector('[data-a=resume]'); U.assert((await p.textContent('[data-a=resume]')).includes('Continue your online game'), say('leaving offers to continue'));
   await reads(phone, /The game is paused[\s\S]*Continue/, 'players read what they are waiting for');
   await p.reload(); await p.waitForSelector('[data-a=resume]'); await U.sleep(600);
   const tab = await p.context().newPage(); tab.on('pageerror', e => errs.push(`${name} second tab: ${e.message}`)); await tab.goto(url()); await reads(tab, /open in another tab/, 'a second tab leaves the game alone');
@@ -118,7 +118,7 @@ async function play(browser, name, url) {        // a game online with one playe
 
 async function twice(browser, name, url) {       // double taps where a dialog comes up or goes away, with a paused game waiting. Start asks if that game may go, and the second tap lands on a button of that question. It can't be the answer, but going on can
   const errs = [], say = m => `${name}: ${m}`, p = await U.newPage(browser, devices['iPhone 13'], errs, name + ' double tap'); await p.clock.install();
-  await p.goto(url()); await p.click('.mode.lo [data-a=mode][data-m=local]'); await p.click('[data-a=start]'); await p.waitForSelector('#b-hold:visible'); await p.click('.brand'); await p.waitForSelector('[data-a=resume]');
+  await p.goto(url()); await p.click('.mode.lo [data-a=mode][data-m=local]'); await p.click('[data-a=start]'); await p.waitForSelector('#b-hold:visible'); await p.click('.brand'); await p.click('#modal [data-a=leave]'); await p.waitForSelector('[data-a=resume]');
   const b = p.locator('.mode.on [data-a=mode]'); await b.scrollIntoViewIfNeeded(); await U.sleep(600); await p.clock.pauseAt(Date.now() + 60000);      // the clock stands still, so however slow this computer is, the taps are as quick as can be
   const r = await b.boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2, tap = async () => { await p.touchscreen.tap(x, y); await U.sleep(150); }, asks = async () => await p.isVisible('#modal [data-a=ok]') && await p.isVisible('[data-a=resume]');
   await tap(); await tap(); U.assert(await asks(), say('a double tap on Start asks first, and doesn’t clear the game that is waiting'));
@@ -127,6 +127,42 @@ async function twice(browser, name, url) {       // double taps where a dialog c
   await p.clock.runFor(1000); await p.mouse.move(x, y); for (const held of [200, 0]) { await p.mouse.down(); await p.clock.runFor(held + 1); await p.mouse.up(); await U.sleep(150); if (held) await p.clock.runFor(320); }
   U.assert(await asks(), say('a slow double tap on Start, held for 0.2 seconds and once more 0.3 seconds later, asks first too'));
   for (let i = 0; i < 2; i++) { await p.clock.runFor(400); await tap(); } await p.clock.resume(); U.assert(await U.until(() => p.isVisible('.poster'), 40, 100), say('whoever goes on tapping there gets through')); U.noErrors(errs); await p.context().close();
+}
+
+async function exits(browser, name, url, ctx) {  // nobody leaves a game by accident: every way out asks first, and Stay changes nothing
+  const errs = [], say = m => `${name}: ${m}`, p = await U.newPage(browser, LAPTOP, errs, name + ' leaving'), phone = await U.newPage(browser, devices['iPhone 13'], errs, name + ' leaving phone');
+  const asks = async (q, title, why) => { await q.waitForSelector('#modal [data-a=stay]', { timeout: 5000 }).catch(() => {}); U.assert(await q.isVisible('#modal') && (await q.textContent('#dlg-t')) === title && await q.evaluate(() => document.activeElement.dataset.a) === 'stay', say(why)); };
+  const stay = async (q, sel, why) => { await q.click('#modal [data-a=stay]'); await U.sleep(400); U.assert(!await q.isVisible('#modal') && await q.isVisible(sel), say(why)); };      // it takes the page a moment to be ready for the next Back
+  const back = q => q.evaluate(() => { history.back(); }), home = q => U.until(async () => (await q.title().catch(() => '')) === 'Who What', 40, 100);
+  const own = async (q, why) => { const d = q.waitForEvent('dialog', { timeout: 5000 }).catch(() => null); await q.evaluate(() => { setTimeout(() => location.reload()); }); const x = await d; U.assert(x && x.type() === 'beforeunload', say(why)); await x.dismiss(); };
+  await p.goto(url()); await p.click('.mode.on [data-a=mode]'); if (await p.isVisible('[data-a=setn][data-n=solo]')) await p.click('[data-a=setn][data-n=solo]');
+  await phone.goto(U.homeUrl(ctx)); await phone.goto(url((await p.textContent('.jb .code')).trim())); await phone.waitForSelector('#pname'); await phone.fill('#pname', 'Asha'); await phone.click('#stage form [type=submit]'); await p.waitForSelector('[data-a=start]');
+  await p.click('.plat'); await asks(p, 'Leave the room?', 'the link to all games asks when players are waiting'); await stay(p, '.jb .code', 'and Stay stays in the room');
+  await p.click('[data-a=start]'); await p.waitForSelector('#b-hold:visible'); await phone.waitForFunction(() => !/Waiting for the game to start/.test(document.querySelector('#stage').textContent));
+
+  // the game screen: the game's name, the link, Back and the browser's own question
+  await p.click('.brand'); await asks(p, 'Leave the game?', 'the game’s name asks'); U.assert((await p.textContent('#modal')).includes('stops for everyone'), say('and says what leaving does')); await p.keyboard.press('Escape'); U.assert(!await p.isVisible('#modal') && await p.isVisible('#b-hold'), say('Escape stays'));
+  await p.click('.plat'); await asks(p, 'Leave the game?', 'the link to all games asks'); await stay(p, '#b-hold', 'and Stay goes on with the game');
+  for (const n of ['Back asks', 'and asks again the next time']) { await back(p); await asks(p, 'Leave the game?', n); await stay(p, '#b-hold', 'Stay after Back goes on with the game'); }
+  await p.click('#b-ph'); await back(p); U.assert(await U.until(async () => !await p.isVisible('#modal'), 20, 100) && await p.isVisible('#b-hold'), say('with a dialog open, Back only closes that'));
+  await own(p, 'closing or reloading the tab gets the browser’s own question'); U.assert(await p.isVisible('#b-hold'), say('and staying there changes nothing'));
+
+  // a player's phone
+  await back(phone); await asks(phone, 'Leave the room?', 'Back asks on a player’s phone'); const seat = await phone.textContent('.phd'); await phone.keyboard.press('Space'); await U.sleep(400);
+  U.assert(!await phone.isVisible('#modal') && await phone.textContent('.phd') === seat, say('Space presses Stay, and doesn’t play')); await own(phone, 'a player gets the browser’s own question too');
+  await back(phone); await asks(phone, 'Leave the room?', 'Back asks a player again'); await phone.click('#modal [data-a=leave]'); U.assert(await home(phone), say('Leave goes back to where the player came from'));
+  await phone.goForward(); U.assert(await U.until(async () => (await phone.textContent('.phd').catch(() => '')).includes('Asha') && !await phone.isVisible('#pname'), 60, 100), say('someone who comes back has their place again'));
+
+  // nothing to lose any more, so nobody is asked
+  await p.click('#b-hold'); await p.click('.held [data-a=end]'); await p.click('#modal [data-a=ok]'); await p.waitForSelector('.win h1'); await phone.waitForFunction(() => /Final scores/.test(document.querySelector('#stage').textContent));
+  await phone.click('.phd'); await U.sleep(400); await back(phone); U.assert(await home(phone), say('nobody is asked at the final scores'));
+  await p.click('.plat'); U.assert(await home(p), say('and the link just works there'));
+
+  // a tab that was opened on the game, as from a QR code or a chat, has nothing to go back to but the list of games
+  const [tab] = await Promise.all([phone.context().waitForEvent('page'), phone.evaluate(u => { window.open(u, '_blank', 'noopener'); }, url())]); tab.on('pageerror', e => errs.push(`${name} new tab: ${e.message}`));
+  await tab.click('[data-a=mode][data-m=local]'); await tab.click('[data-a=start]'); await tab.waitForSelector('#b-hold:visible'); await U.sleep(400); await back(tab); await asks(tab, 'Leave the game?', 'around one screen Back asks too');
+  U.assert(!(await tab.textContent('#modal')).includes('everyone'), say('and doesn’t talk about other devices')); await tab.click('#modal [data-a=leave]'); U.assert(await home(tab), say('Leave goes to all games when there is nothing before this page'));
+  U.noErrors(errs); await p.context().close(); await phone.context().close();
 }
 
 async function lost(browser, name, url, code) {  // a code nobody uses
@@ -165,12 +201,12 @@ async function busy(browser, name, url, ctx) {   // a page that says hello over 
 }
 
 module.exports = {
-  name: 'Every game goes the same way: pictures, Online or Local, setup, pause and invite, leave and continue, one tab, a double tap, end, final scores',
+  name: 'Every game goes the same way: pictures, Online or Local, setup, pause and invite, leaving only on purpose, continue, one tab, a double tap, end, final scores',
   async run(browser, ctx) {
     try {
       await tabs(browser, ctx);
       for (const [name, url, code] of [['Trivia Night', room => room ? U.playerUrl(ctx, room) : U.hostUrl(ctx), 'ZQXJ'], ['Math Battle', room => U.mathUrl(ctx, room), 'MQXJ'], ['Fact or Fake', room => U.factUrl(ctx, room), 'FQXJ']])
-        await Promise.all([start(browser, name, url).then(() => play(browser, name, url)), fits(browser, name, url), lost(browser, name, url, code), twice(browser, name, url), !ctx.broker && busy(browser, name, url, ctx)]);
+        await Promise.all([start(browser, name, url).then(() => play(browser, name, url)), fits(browser, name, url), lost(browser, name, url, code), twice(browser, name, url), exits(browser, name, url, ctx), !ctx.broker && busy(browser, name, url, ctx)]);
     } finally { await Promise.all(browser.contexts().map(c => c.close())); }
   }
 };

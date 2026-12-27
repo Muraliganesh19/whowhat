@@ -372,6 +372,46 @@ const roomForm = none => `<h2>${none?'No game is using the code '+esc(none):'Joi
   <div class="pjoin"><input id="proom" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code"><button class="btn red big" type="submit">Join</button><a class="btn" href="../index.html${brokerQ().replace('&','?')}">All games</a></div>`;
 const NOROOM_MS=6000;      // connected for this long and still no sign of a game
 
+/* ---------- leaving by accident ----------
+   While people play, or wait for the game to start, leaving asks first. A game calls exitGuard once with a function that says who would leave:
+   'runs' (the game runs on this screen, for people on other devices), 'one' (everyone is around this screen), 'waits' (players have joined, but
+   the game hasn't started), 'player' (a player's own page), or '' when nothing would be interrupted.
+   The link to all games and the browser's Back button get the dialog below. So does the game's name in the top bar, for which a game calls askExit.
+   Closing and reloading get the browser's own question, which is the only one it allows there. Safari on phones doesn't ask even that. */
+const EXIT={
+  runs:['Leave the game?','It runs on this screen, so it stops for everyone until you come back and press Continue.'],
+  one:['Leave the game?','It waits for you. Open it again on this device and press Continue.'],
+  waits:['Leave the room?','Players have joined, and the game can’t go on without this screen.'],
+  player:['Leave the room?','The game goes on without you. Your place is kept, so you can come back on this device with the same link or code.']
+};
+let exitKind=()=>'', exitFn=null, exiting=false;      // exitFn: what Leave does. exiting: someone has said yes
+function askExit(fn){
+  const x=EXIT[exitKind()]; if (!x){ fn(); return; }
+  pending=null; exitFn=fn; modal(`<h2 id="dlg-t">${x[0]}</h2><p>${x[1]}</p><div class="ctrl">${btn('stay','Stay','red')}${btn('leave','Leave')}</div>`);      // Stay comes first, so that is where the keyboard is
+}
+function exitGuard(kind){
+  exitKind=kind;
+  document.addEventListener('click', e=>{
+    const a=e.target.closest('a.plat'), b=e.target.closest('#modal [data-a=stay],#modal [data-a=leave]');
+    if (a && EXIT[kind()] && !e.ctrlKey && !e.metaKey && !e.shiftKey){ e.preventDefault(); askExit(()=>{ exiting=true; location.href=a.href; }); }      // with one of those keys it opens somewhere else, and this page stays
+    if (b){ const f=exitFn; exitFn=null; closeModal(); if (b.dataset.a==='leave' && f) f(); }
+  });
+  addEventListener('beforeunload', e=>{ if (!exiting && EXIT[kind()]){ e.preventDefault(); e.returnValue=''; } });
+  /* A page can't stop the Back button. So during a game there is a second entry for this page in the browser's history, and Back only goes from that
+     one to the first. Then the page can ask. Leave goes on to where they came from, or to all games when this page was the first in its tab. */
+  let extra=!!(history.state && history.state.stay), first=extra ? !!history.state.first : history.length<2, t=0;
+  setInterval(()=>{
+    if (extra || exiting || !$('#modal').hidden || !EXIT[kind()] || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return;      // browsers skip an entry from a page that nobody has touched yet
+    try { history.pushState({stay:1,first},''); extra=true; } catch(e){}
+  },300);
+  const back=()=>{ exiting=true; if (first){ location.href='../index.html'+brokerQ().replace('&','?'); return; } history.back(); t=setTimeout(()=>{ location.href='../index.html'+brokerQ().replace('&','?'); },1500); };
+  addEventListener('popstate', e=>{
+    extra=!!(e.state && e.state.stay); if (extra || exiting) return;
+    if (!EXIT[kind()]) back(); else if (!$('#modal').hidden){ pending=exitFn=null; closeModal(); } else askExit(back);      // with a dialog open, Back closes that, as people expect on a phone
+  });
+  addEventListener('pagehide', ()=>clearTimeout(t)); addEventListener('pageshow', ()=>{ exiting=false; });
+}
+
 /* Two tabs with the same game would both run it, and players would get two versions of it. So the tabs of one browser ask each other, and a
    second one stays out of the way, unless nothing is going on in the first. It can also be asked to take over. Resolves to true in a tab that
    has to stay out. moved: another tab took over from this one. idle: tells whether there is nothing going on here. */

@@ -34,7 +34,7 @@ async function stopped(browser, errs, name, dir) {
     await p.click('.held [data-a=hold]'); U.assert(!await p.isVisible('.held'), say('someone who plays alone can go on')); await p.click('#b-hold'); U.assert((await p.textContent('.held')).includes('Paused'), say('and pause by hand'));
     srv = await start({ port }); U.assert(await U.until(async () => await q.isHidden('#plost'), 100, 100), say('the player is back')); await U.sleep(3500); U.assert(await p.isVisible('.held'), say('a pause by hand stays until someone ends it')); await p.click('#b-hold');
     await srv.close(); srv = null; U.assert(await U.until(() => p.isVisible('.held'), 80, 100), say('the server stops again'));
-    await p.click('[data-a=home]'); await U.sleep(500); await p.click('[data-a=resume]'); U.assert(await U.until(() => p.isVisible('.held'), 30, 100) && (await p.textContent('.held')).includes('Connection lost'), say('someone who leaves and continues meanwhile finds it waiting too'));
+    await p.click('[data-a=home]'); await p.click('#modal [data-a=leave]'); await U.sleep(500); await p.click('[data-a=resume]'); U.assert(await U.until(() => p.isVisible('.held'), 30, 100) && (await p.textContent('.held')).includes('Connection lost'), say('someone who leaves and continues meanwhile finds it waiting too'));
     srv = await start({ port }); U.assert(await U.until(async () => !await p.isVisible('.held'), 150, 100), say('the game goes on by itself when the server is back'));
     U.assert(await U.until(async () => !/The game is paused/.test(await stage(q)) && await q.isHidden('#plost'), 100, 100), say('and the player with it: ' + (await stage(q)).slice(0, 200)));
     await p.context().close(); await q.context().close();
