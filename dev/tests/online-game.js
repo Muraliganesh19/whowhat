@@ -1,4 +1,5 @@
 // Online mode: the person who started the game plays too, with a phone and a laptop player who join by room code, through to the final screen.
+// On the same-Wi-Fi server it is played as Local on own devices, which has to go exactly the same way.
 const { devices } = require('playwright');
 const U = require('./util');
 module.exports = {
@@ -6,8 +7,8 @@ module.exports = {
   async run(browser, ctx) {
     const errs = [];
     const host = await U.newPage(browser, { viewport: { width: 1366, height: 768 } }, errs, 'host');
-    await host.goto(U.hostUrl(ctx)); await U.sleep(1000);
-    await host.click('.mode.on [data-a=mode]'); await U.sleep(400);
+    await host.goto(U.hostUrl(ctx)); await U.sleep(1000); const mode = ctx.kind === 'lan' ? 'wifi' : 'online';
+    await host.click(`[data-a=mode][data-m=${mode}]`); await U.sleep(400); U.assert((await U.state(host)).mode === mode, 'the game is played the way that was picked');
     await U.setClock(host, 'q', 60); await U.setClock(host, 'a', 20); await host.click('[data-a=you][data-t="0"]');
     const room = await U.roomOf(host);
     const via = ctx.broker ? 'relay servers' : 'game server';

@@ -4,10 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Who What</title>
-<meta name="claude:search" content="Who What is a site of party games for game night, shown as a grid of illustrated game cards in a comic-book style. Two games are playable: Trivia Night, online on everyone's own phone or locally on one big screen, and Math Battle, where the fastest correct answer to a BODMAS sum wins. More games are listed as coming soon: Emoji Charades, Sketch Panic, Fact or Fake, Map Dash, Hum It and Hero Auction. Players can enter a room code to join a friend's game. Also known as a party game hub or game portal.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Bangers&display=swap" rel="stylesheet">
+<meta name="claude:search" content="Who What is a site of party games for game night, shown as a grid of illustrated game cards in a comic-book style. Three games are playable: Trivia Night, four rounds of trivia and a hero auction, Math Battle, where the fastest correct answer to a BODMAS sum wins, and Fact or Fake, where everyone decides if a claim is true or made up. Every game can be played online from anywhere, on everyone's own devices over the same Wi-Fi, or around one screen. More games are listed as coming soon: Emoji Charades, Sketch Panic, Map Dash, Hum It and Hero Auction. Players can enter a room code to join a friend's game. Also known as a party game hub or game portal.">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{color-scheme:dark;--bg:#1e1442;--dot:#2b1f5e;--bar:#120c2c;--ink:#111;--red:#ff3b2f;--yel:#ffd60a;--mut:#5a5470;--d:'Bangers',Impact,'Arial Black',sans-serif}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
@@ -46,7 +44,7 @@ a.card:active{transform:translate(3px,3px);box-shadow:3px 3px 0 #000}
 .art svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ct{padding:14px 16px 16px;display:grid;gap:8px;flex:1;align-content:start}
 .ct h2{font-size:clamp(28px,2.4vw,34px)}
-.ct p{margin:0;font-size:15px;color:#2b2838}
+.ct p{margin:0;font-size:15px;color:#2b2838;text-wrap:pretty}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
 .tags span{font-size:13px;font-weight:800;border:2px solid #000;border-radius:999px;padding:2px 10px;background:#f1eef9}
 .st{position:absolute;top:12px;right:12px;font-weight:800;font-size:14px;border:3px solid #000;border-radius:999px;padding:4px 12px;background:var(--yel);color:#000;box-shadow:2px 2px 0 #000}
@@ -73,7 +71,7 @@ footer .in{border-top:3px solid #000;padding-top:16px;display:flex;flex-wrap:wra
         <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><polygon id="mk" fill="#ffd60a" stroke="#000" stroke-width="3" stroke-linejoin="round" points=""/><text x="50" y="66" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="50" fill="#ff3b2f" stroke="#000" stroke-width="2">?!</text></svg>
         <h1>Who What</h1>
       </div>
-      <p class="tag">Party games for game night. Play in one room on a big screen, or online from everyone’s own phone.</p>
+      <p class="tag">Party games for game night. Play online from anywhere, on your own devices over the same Wi-Fi, or together around one screen.</p>
     </div>
     <form class="join" id="join">
       <label for="room">Got a room code?</label>
@@ -103,10 +101,10 @@ footer .in{border-top:3px solid #000;padding-top:16px;display:flex;flex-wrap:wra
     {id:'trivia', href:'trivia/index.html', ready:true, name:'Trivia Night', col:'#2647d6',
       blurb:'Buzz in on movie clues, characters and famous lines, then bid on mystery heroes. Marvel pack ready, with DC and Bollywood on the way.',
       tags:['Online','Local','Solo or 2–4 teams','40 min']},
-    {id:'math', href:'math/index.html', ready:true, name:'Math Battle', col:'#d62828', blurb:'Everyone gets the same quick BODMAS sum. The fastest correct answer wins the point.', tags:['Online','1–12 players','5 min']},
+    {id:'math', href:'math/index.html', ready:true, name:'Math Battle', col:'#d62828', blurb:'Everyone gets the same quick BODMAS sum. The fastest correct answer wins the point.', tags:['Online','Local','1–12 players','5 min']},
+    {id:'fact', href:'fact/index.html', ready:true, name:'Fact or Fake', col:'#8a3fd1', blurb:'True or made up? Simple, fun claims for 1 point, and hard ones from the Scientist, the Expert and the Critic for 2.', tags:['Online','Local','1–12 players','5 min']},
     {id:'charades', name:'Emoji Charades', col:'#ff7a2f', blurb:'Act out a string of emoji while your team races to guess the phrase.', tags:['Local','Teams']},
     {id:'sketch', name:'Sketch Panic', col:'#1fa857', blurb:'One player draws, everyone else guesses before the clock runs out.', tags:['Online','3–12 players']},
-    {id:'fact', name:'Fact or Fake', col:'#8a3fd1', blurb:'Write a convincing fake fact, then spot the real one among your friends’ fibs.', tags:['Online','3–10 players']},
     {id:'map', name:'Map Dash', col:'#0fa3b1', blurb:'Drop a pin as close as you can to famous places, against the clock.', tags:['Online','Solo or teams']},
     {id:'hum', name:'Hum It', col:'#e8366b', blurb:'Hum a song for your team. No words allowed.', tags:['Local','Teams']},
     {id:'auction', name:'Hero Auction', col:'#f2a900', blurb:'Trivia Night’s auction as a quick game on its own: bid on mystery cards and build the strongest squad.', tags:['Online','Local','15 min']}

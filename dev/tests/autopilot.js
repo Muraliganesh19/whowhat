@@ -7,7 +7,7 @@ module.exports = {
     const p = await U.newPage(browser, { viewport: { width: 1366, height: 768 } }, errs, 'game');
     await p.clock.install();                                               // 40 minutes of game time in a few seconds
     await p.goto(U.hostUrl(ctx)); await p.click('.mode.lo [data-a=mode]');
-    U.assert((await p.innerText('body')).includes('The app is the host'), 'the setup screen says who runs the game');
+    U.assert((await p.innerText('body')).includes('The app runs the game'), 'the setup screen says who runs the game');
     for (const a of ['key', 'adj', 'undo', 'right', 'wrong']) U.assert(await p.locator(`[data-a=${a}]`).count() === 0, `no ${a} button`);
     await p.click('text=Start the game');
     const seen = ['rules']; let mins = 0, s;
