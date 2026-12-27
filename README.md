@@ -7,6 +7,7 @@ A comic-book styled site of party games for game night. The home page is a grid 
 - **Math Battle** (playable): everyone gets the same BODMAS sum, and the fastest correct answer wins the point. 1 to 12 players, or up to 6 around one screen.
 - **Fact or Fake** (playable): everyone sees the same claim and picks Fact or Fake. The simple, fun ones are worth 1 point. The hard ones come from the Scientist, the Expert, the Critic, the Historian and the Explorer, and are worth 2. 1 to 12 players, or up to 6 around one screen.
 - **Who Da Contri?** (playable): three pictures from one country, a famous person, a food and a famous thing. At first only the person is clear. Right on the person alone is worth 3 points, with the food 2, with all three 1, and a wrong pick costs 1. 1 to 12 players, or up to 6 around one screen.
+- **IPL HAWA** (playable): guess the cricketer from three clues, his IPL teams, what he does and what he is famous for. They come one by one, for 3, 2 and 1 points, and a wrong pick costs 1. 1 to 12 players, or up to 6 around one screen. A game by fans, not connected to the IPL or any team.
 - **Coming soon** (placeholder cards only): Emoji Charades, Sketch Panic, Map Dash and Hum It.
 
 **Every game can be played three ways**
@@ -32,6 +33,7 @@ Status as of December 2026: every playable game works end to end in all three wa
 - [Math Battle](#math-battle)
 - [Fact or Fake](#fact-or-fake)
 - [Who Da Contri?](#who-da-contri)
+- [IPL HAWA](#ipl-hawa)
 - [How the code is organized](#how-the-code-is-organized)
 - [State](#state)
 - [Networking: phones and online play](#networking-phones-and-online-play)
@@ -137,12 +139,15 @@ who-what/
 │   ├── fact/
 │   │   ├── index.html   Fact or Fake: markup, styles, faces and script
 │   │   └── questions.js the statements, and how a game picks them
-│   └── contri/
-│       ├── index.html   Who Da Contri?: markup, styles, drawings and script
-│       ├── questions.js the countries, their pictures, and how a game picks them
-│       ├── img/         the photos (made by npm run photos)
-│       ├── photos.js    which photo is which, and the squares for hidden ones (made by npm run photos)
-│       └── credits.html who took the photos (made by npm run photos)
+│   ├── contri/
+│   │   ├── index.html   Who Da Contri?: markup, styles, drawings and script
+│   │   ├── questions.js the countries, their pictures, and how a game picks them
+│   │   ├── img/         the photos (made by npm run photos)
+│   │   ├── photos.js    which photo is which, and the squares for hidden ones (made by npm run photos)
+│   │   └── credits.html who took the photos (made by npm run photos)
+│   └── hawa/
+│       ├── index.html   IPL HAWA: markup, styles, drawings and script
+│       └── questions.js the cricketers, their teams, and how a game picks them
 └── dev/                 local tools, never deployed
     ├── lib.js           static server for site/ + local MQTT relays (aedes)
     ├── dev.js           npm run dev
@@ -166,6 +171,8 @@ who-what/
         ├── fact-one-screen.js
         ├── contri.js
         ├── contri-one-screen.js
+        ├── hawa.js
+        ├── hawa-one-screen.js
         ├── wifi.js
         ├── regressions.js
         ├── room-rules.js    the two room servers only
@@ -263,7 +270,7 @@ Each `GAMES` entry is `{id, name, col, blurb, tags, ready, href}`. The card art 
 4. Add or update its `GAMES` entry. Set `ready: true` and `href: '<game>/index.html'` once it's playable.
 5. Add it to `dev/tests/flow.js`, correct the numbers of playable and coming-soon games in `dev/tests/platform.js`, and add a test of its own in `dev/tests/`, listed in `dev/run-tests.js`.
 
-**Room codes:** the first letter says which game a code belongs to. Math Battle codes start with **M**, Fact or Fake codes with **F** and Who Da Contri? codes with **C**. Cinephile has every other letter. `ROOM_GAMES` in `site/shared.js` holds the list, `newRoom(game)` makes codes that follow it, and `otherGame()` sends a player who opens a code on the wrong game's page to the right one, so every join box takes any code. Each letter leaves about 13,800 codes for its game.
+**Room codes:** the first letter says which game a code belongs to. Math Battle codes start with **M**, Fact or Fake codes with **F**, Who Da Contri? codes with **C** and IPL HAWA codes with **H**. Cinephile has every other letter. `ROOM_GAMES` in `site/shared.js` holds the list, `newRoom(game)` makes codes that follow it, and `otherGame()` sends a player who opens a code on the wrong game's page to the right one, so every join box takes any code. Each letter leaves about 13,800 codes for its game.
 
 **What the games share:** `shared.css` has the colors, type, top bar, panels, buttons, clock, dialogs, welcome screen, poster, invite box, final scores and player-screen basics. `shared.js` has `$`, `esc`, `btn`, `burst`, sound (`SFX`), both transports, room codes, the screens from the welcome to the final scores, `pickDev()`, `seatTag()`, `qrSvg()`, `toast`, `ask` and `confetti`. It is a plain script, so its names are visible to every page that loads it. The home page keeps its own styles and only uses the room-code helpers.
 
@@ -324,7 +331,7 @@ The rounds are always played in the same order, and the highest combined score w
 
 ## The quick games
 
-Math Battle, Fact or Fake and Who Da Contri? take about 5 minutes, for 1 to 12 players on their own devices or up to 6 around one screen. Everyone gets the same question at the same moment. The answer stays up for a few seconds, and then the next question starts by itself, unless someone presses **Pause**. At the end, most points wins, and equal scores share the place.
+Math Battle, Fact or Fake, Who Da Contri? and IPL HAWA take about 5 minutes, for 1 to 12 players on their own devices or up to 6 around one screen. Everyone gets the same question at the same moment. The answer stays up for a few seconds, and then the next question starts by itself, unless someone presses **Pause**. At the end, most points wins, and equal scores share the place.
 
 **On everyone's own device** (Online, or Local with own devices), players scan the QR code or enter the room code, then type a name. The person at the game screen can join in from there. There is one try per question. When everyone has had theirs, the question ends. On the room servers it also ends 3 seconds after the last one still thinking has left. Someone who only reloads the page is back before that.
 
@@ -334,10 +341,10 @@ Math Battle, Fact or Fake and Who Da Contri? take about 5 minutes, for 1 to 12 p
 
 **They share an engine,** `site/quick.js`, with `site/quick.css`: the setup screen, players, clock, rounds, scores, messages and player screens. A game's own page calls `quickGame({…})` with what is different about it, such as how to make the questions and draw them. The top of `quick.js` lists every field. The main choice is `race`:
 - **`race: true`** (Math Battle): the first right answer ends the question, and only the fastest player scores. Around one screen, players buzz before they answer.
-- **`race: false`** (Fact or Fake and Who Da Contri?): everyone who is right scores, and nobody sees who is right until the question is over. In Fact or Fake, `picks` are the two answers to choose from, and around one screen every player has a key or a button of their own for each.
-- **`clues: 3`** (Who Da Contri?), together with `race: false`: the clues of a question come one by one, `set.secs` apart. An earlier right answer scores more, and a wrong one costs a point. Around one screen, players buzz, as in a race.
+- **`race: false`** (Fact or Fake, Who Da Contri? and IPL HAWA): everyone who is right scores, and nobody sees who is right until the question is over. In Fact or Fake, `picks` are the two answers to choose from, and around one screen every player has a key or a button of their own for each.
+- **`clues: 3`** (Who Da Contri? and IPL HAWA), together with `race: false`: the clues of a question come one by one, `set.secs` apart. An earlier right answer scores more, and a wrong one costs a point. Around one screen, players buzz, as in a race.
 
-**State:** `S = { v, view, mode, resume, room, hostKey, players:[{pid, name, color, dev, me, pts, best, right}], names, set:{n, level, secs}, g, saved }`, saved under `who-what-math-v1`, `who-what-fact-v1` or `who-what-contri-v1`. `resume` is what **Continue** goes back to, and `names` are the ones typed for one screen. `g` is the game in play: `{ id, n, qs, i, ph, at, ans:[{pid, ms, ok}], due, win, hold, buzz, used, look, last }`, where `ph` goes ready → open → done, and with buzzers around one screen open → buzz → open … → done. With clues it also has `clue` (the latest one that is out, from 0) and `up` (when it came), and each answer has `w` (its points). Pausing a game, leaving it and reloading its page all swap a question that was on screen for a new one, because people have seen it. After two hours, the players are cleared.
+**State:** `S = { v, view, mode, resume, room, hostKey, players:[{pid, name, color, dev, me, pts, best, right}], names, set:{n, level, secs}, g, saved }`, saved under `who-what-math-v1`, `who-what-fact-v1`, `who-what-contri-v1` or `who-what-hawa-v1`. `resume` is what **Continue** goes back to, and `names` are the ones typed for one screen. `g` is the game in play: `{ id, n, qs, i, ph, at, ans:[{pid, ms, ok}], due, win, hold, buzz, used, look, last }`, where `ph` goes ready → open → done, and with buzzers around one screen open → buzz → open … → done. With clues it also has `clue` (the latest one that is out, from 0) and `up` (when it came), and each answer has `w` (its points). Pausing a game, leaving it and reloading its page all swap a question that was on screen for a new one, because people have seen it. After two hours, the players are cleared.
 
 **One view for everyone:** `gameState()` builds what is sent to players, and the game screen draws itself from the same object. Players rebuild it field by field in `readState()`. The answer and what explains it are only in it once the question is over.
 
@@ -425,6 +432,37 @@ It gets the new photos from Wikimedia Commons, cuts them to size, and writes `si
 
 ---
 
+## IPL HAWA
+
+Guess the cricketer from three clues. It is one of [the quick games](#the-quick-games), and plays like Who Da Contri? with text in place of pictures. At first only his IPL teams are there, in order, as colored name tags. Then comes what he does and his country, and then what he is famous for.
+
+| Pick | Right | Wrong |
+|---|---|---|
+| Only his teams are there | 3 | -1 |
+| His teams, and what he does | 2 | -1 |
+| All three | 1 | -1 |
+| None | 0 | |
+
+There are four names to choose from, and one try. Scores can go below zero.
+
+**Settings:** 5, 10 or 15 rounds, and 5, 10 or 15 seconds for each clue. In an Easy game the wrong names never played for any of his teams. In a Tricky one they all played for one of them, and if possible they do the same as he does. The **Next clue** button, the 7 seconds for the answer, playing on own devices and buzzing around one screen are the same as in [Who Da Contri?](#who-da-contri).
+
+**Hidden clues stay hidden:** players' pages get a clue when it comes, not before, and the right name when the round is over. As in the other quick games, someone who reads the page's source can still find the answers.
+
+**A game by fans:** it isn't connected to the IPL or any team, and the setup screen says so. It has names, colors and facts only: no logos, no team shirts and no photos of players. "IPL" is a trademark, so think about the name again before promoting the site widely or making money from it.
+
+**The cricketers** are in `site/hawa/questions.js`: 96 of them, one line each. The top of that file says what is in a line. To add one, add a line and run `npm test -- hawa hawa-one-screen`, which also checks that his clues fit on every screen.
+- **Teams** count when he has played a match for them. A team that changed its name is there once, under today's name. When he comes back to a team, it is there again.
+- **What he is famous for** has at most 62 characters, doesn't have his name in it, and is true for nobody else on the list. Give the season, so that it stays true: "in 2016", not "the most ever". Only friendly things, about his cricket.
+- **The wrong names** come from the teams, so there is no list of those. Two players with exactly the same teams are never offered together, because the first clue would be true for both.
+- **Check every fact.** The teams, numbers and matches of the first 96 were checked against the match records of [Cricsheet](https://cricsheet.org/downloads/), and prices, awards and nicknames against news and reference sites.
+
+**After every season:** add the new teams of players who moved, check that what they are famous for is still true, add new players, and then change `UPTO`, which the setup screen shows. It says IPL 2026 now.
+
+**Which ones a game gets:** `CRICKETERS.make()` starts with players this browser hasn't had yet, and mixes batters, bowlers and the others. Those it has had are kept under `who-what-hawa-seen`, so the same ones come back after nine games of 10.
+
+---
+
 ## How the code is organized
 
 This section covers Cinephile. The questions are in `site/cinephile/questions.js` (see [Content](#content-questions-and-genres)). Everything else is in `site/cinephile/index.html`, in this order:
@@ -502,7 +540,7 @@ S = {
 
 ## Networking: phones and online play
 
-This is written for Cinephile. The quick games use the same transports, topics and `hi` message, with their own `state` (marked `g: 'math'`, `g: 'fact'` or `g: 'contri'`) and only `ans` as the player's move. On the public relays they also republish every 2 seconds while a question is open, because a lost message would matter more there. A player's page sends its answer again every 1.5 seconds until the game has it, in case the connection was down.
+This is written for Cinephile. The quick games use the same transports, topics and `hi` message, with their own `state` (marked `g: 'math'`, `g: 'fact'`, `g: 'contri'` or `g: 'hawa'`) and only `ans` as the player's move. On the public relays they also republish every 2 seconds while a question is open, because a lost message would matter more there. A player's page sends its answer again every 1.5 seconds until the game has it, in case the connection was down.
 
 There are two transports with the same interface, so game code doesn't care which one is in use:
 
@@ -523,7 +561,7 @@ BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'
 | `state` | host → players | `ts` (increasing; players ignore older ones), `v` (view), `n`, `teams:[{n,c,s}]`, `mode`, `clk`/`aclk`/`fclk` (snapshots of the three clocks), `hold` (1 while paused), `held` (1 while a game waits behind the welcome or setup screen), `b` (changes when the game screen is reloaded), `q` (which question of which round, the clue once it's shown, the choices after a buzz, the answer once it's over), and when everyone is on their own device `full` (see below) |
 | `hi` | player → host | `dev` (device id), `team`, `need` (1 asks the host to resend state), and in solo `name` (asks for a seat, or renames the player) |
 | `buzz` | player → host | `dev`, `team`, `k` (which question the player saw: the first letter of the round and a number, such as `m:3`) |
-| `ans` | player → host | Cinephile: `dev`, `team`, `k` (`m:3:buzz` or `m:3:bonus`), `a` (which choice, counted from 0). Quick games: `dev`, `k` (which game and question), `a` (the answer: a number in Math Battle, 1 for fact or 0 for fake in Fact or Fake, and which choice, counted from 0, in Who Da Contri?), `ms` (how long the player took) |
+| `ans` | player → host | Cinephile: `dev`, `team`, `k` (`m:3:buzz` or `m:3:bonus`), `a` (which choice, counted from 0). Quick games: `dev`, `k` (which game and question), `a` (the answer: a number in Math Battle, 1 for fact or 0 for fake in Fact or Fake, and which choice, counted from 0, in Who Da Contri? and IPL HAWA), `ms` (how long the player took) |
 
 - **Solo:** `state` also has `solo`, `closed` (no free seat) and, for each player, `d`: a short hash of their device id, which is how a phone finds its own seat. The host goes by `dev` and ignores `team`, so on the room server nobody can buzz or answer for someone else. Each browser tab counts as its own device (`pickDev()`).
 - **Stale actions:** the host ignores a buzz or an answer whose `k` doesn't match the current question, so a late message can't land on the next one. When two teams buzz at once, the first one to arrive counts, and the other one sees who was faster.
@@ -594,7 +632,7 @@ Cinephile's questions are in `site/cinephile/questions.js`: 418 in six genres, a
 ## Design system
 
 - **Fonts:** Bangers for titles and big numbers, Archivo 400–900 for body (its `wdth` axis is used for the wide ONLINE title), and Permanent Marker for the LOCAL title. Math Battle's numbers are in Archivo too, because in Bangers a 7 looks like a 1. The files are in `site/fonts/`, with their licenses, so nothing is loaded from another site and same-Wi-Fi play looks the same without the internet.
-- **Colors:** ground `#1e1442` with a halftone dot pattern, bar `#120c2c`, panels white with 3 px black borders and hard black offset shadows. Accents are red `#ff3b2f` and yellow `#ffd60a`, with green `#1fa857` for correct. Cobalt `#2647d6` is used for clue cards and the Online tile. Each game has its own color for its poster: cobalt for Cinephile, red `#d62828` for Math Battle, purple `#8a3fd1` for Fact or Fake and teal `#00796b` for Who Da Contri?.
+- **Colors:** ground `#1e1442` with a halftone dot pattern, bar `#120c2c`, panels white with 3 px black borders and hard black offset shadows. Accents are red `#ff3b2f` and yellow `#ffd60a`, with green `#1fa857` for correct. Cobalt `#2647d6` is used for clue cards and the Online tile. Each game has its own color for its poster: cobalt for Cinephile, red `#d62828` for Math Battle, purple `#8a3fd1` for Fact or Fake, teal `#00796b` for Who Da Contri? and burnt orange `#c2410c` for IPL HAWA.
 - **Team colors:** `#ff4d3d`, `#2f8bff`, `#25c06a`, `#ffb000`, `#c45cff`, `#13c2cf`.
 - **Components:** `.panel`, `.btn` (with `.red`, `.yel`, `.grn`, `.ghost`, `.big`), `.chip` (team card), `.clk` (conic-gradient clock ring), `.burst`, `.mode` (the Online and Local tiles), `.way` (the choices on the Local tile), `.poster`, `.modeb` (a badge on it), `.gobar` (the bar with the Start button, and the buttons of the final screen), `.held` (the yellow bar of a paused game), `.win` (who won), `.ply` (a player's card on one screen, with their buzzer or their own answers), `.fmt` (what to guess, with a tick), `.gt` (genre tiles), `.cc` (a clue about a star), `.pill` (player action button), `.opts` and `.opt` (answer choices), `.flow` (what comes next, and when), `.hush` (text for screen readers only).
 - **Responsive:** must work from 360 px phones up to 1920 px TVs with no sideways scroll. A laptop's browser window is often only about 1366 × 625, so the welcome screen, and on the setup screen the whole invite with the Start button, have to fit that. `flow.js` checks it for every game. A window less than 500 px high, such as a phone held sideways, gets a tighter layout, in `quick.css` and in Cinephile's own styles. Motion is turned off under `prefers-reduced-motion`.
@@ -614,7 +652,7 @@ To run only some of them, add their names: `npm test -- math wifi`.
 
 | Test | Covers |
 |---|---|
-| `platform.js` | Platform home shows 8 games (4 playable, 4 coming soon). Tapping a coming-soon card explains it. The playable cards open their game, and `‹ Who What` comes back. The room-code box rejects short codes and sends valid ones to the right game by their first letter. Links to the old address of Cinephile go on to the new one, with the room code. No sideways scroll on a laptop or phone. |
+| `platform.js` | Platform home shows 9 games (5 playable, 4 coming soon). Tapping a coming-soon card explains it. The playable cards open their game, and `‹ Who What` comes back. The room-code box rejects short codes and sends valid ones to the right game by their first letter. Links to the old address of Cinephile go on to the new one, with the room code. No sideways scroll on a laptop or phone. |
 | `flow.js` | Every playable game goes the same way, from what people see on the game screen and on a player's phone. Of two or three tabs that open together, exactly one runs the game. The welcome screen fits a laptop, also with a game to continue in a small window, where no picture is cut off, and on a phone everything in the pictures still fits. Online and both kinds of Local open the setup screen with the right badge. A game online can't start before somebody has joined, or once the last player has left. The whole invite and the Start bar are in sight in four sizes of laptop window. Pause, Invite, Resume, leaving and Continue, a page that Back brings to life again, a second tab, End game, the final scores, Play again and Change players or settings all work, a double tap on Start doesn't clear a paused game, not even a slow one, though going on tapping does, a double tap on Cancel doesn't press what was under it, and players read the same messages. Every way out asks first, on the game screen and on a player's phone: the link to all games, the game's name, Back, and the browser's own question for closing and reloading. Stay changes nothing, Leave goes back to where someone came from, and nobody is asked at the final scores. Space pauses on one screen, also right after clicking a button, and never starts a game. Typing a letter doesn't open the browser's search bar. A code nobody uses gets another try. On the room servers also: hellos that change nothing don't redraw the setup screen, a burst of them doesn't hold up messages to players, and invisible characters are taken out of names. |
 | `cinephile-questions.js` | No browser. Every genre has enough of everything. Every question has the right number of different choices, exactly one that counts as right, a year for every movie that's named, no clue that has the answer in it, and no first answer that gives the second pick away. Six games in a row, many times over: nothing twice in a game, and nothing again while there are new ones. |
 | `cinephile-setup.js` | The three steps before a game: at least one thing to guess, with the mouse and the keyboard, how long the game will be, the genre, the badges with **Change**, and only the clocks that these rounds need. Changing the rounds or the genre in the middle of a game asks first, and a yes keeps the players. The first two steps are in sight without scrolling in three sizes of laptop window. A double click doesn't press what comes up under it. Then every genre with every kind of round: the words fit the genre, every word of every answer fits on its button on a small phone, and nothing sticks out there or in a small laptop's window, where the clock is in sight too. |
@@ -629,6 +667,8 @@ To run only some of them, add their names: `npm test -- math wifi`.
 | `fact-one-screen.js` | Fact or Fake around one screen: six players with two keys each, all in sight in a small laptop's browser window, picking by key and by tap, once and in secret, a press that came too early or too late, a quick row of clicks that must not press the next button too, time running out, a pause and a reload that bring another statement, the final scores, and playing alone. Then one phone for four players, upright and sideways, where a finger that slides off a button picks nothing, and for six, who all press at once. On four sizes of phone, nobody has to scroll to their buttons or to how they did, not even under the longest statements. It opens no connection. |
 | `contri.js` | Every country has three photos that match the list, are sharp and small enough, have a free license and are on the credits page, and at least five countries that are easy to mix up with it. How games pick them: four different choices with the right one anywhere, none that share a clue, new ones first. Then a whole game with someone who plays at the game screen, a phone and a laptop: one clue after the other by the clock and by the button, 3, 2, 1, 0 and -1 points, one try, a score below zero, what a screen reader reads out, a pick while the connection is down, reloads, players who leave, a pause, playing again, and a full room of twelve on a small laptop and on a television. No picture is sent before its time, nor the answer and who is right before the round is over, and text from the network stays text. |
 | `contri-one-screen.js` | Who Da Contri? around one screen: buzzing by key and by tap, a wrong pick, which is crossed out, and then a right one, no pick in 5 seconds, the clues waiting for a buzz, everyone getting it wrong, a pause that brings another country, nobody buzzing, the final scores, and playing alone. With six players and the longest names everything fits a small laptop window, two sizes of phone and a phone on its side, and no buzzer moves. It opens no connection. |
+| `hawa.js` | Every cricketer has known teams, a role, something he alone is famous for that doesn't have his name in it, and enough wrong names at both levels. The text of each team tag is easy to read on its color. How games pick them: four different names with the right one anywhere, never two with the same teams, the levels, new ones first. Then a whole game with someone who plays at the game screen, a phone and a laptop, with the same checks as `contri.js`: no clue is sent before its time, nor the answer before the round is over, and only real teams get a tag. |
+| `hawa-one-screen.js` | IPL HAWA around one screen, with the same checks as `contri-one-screen.js`. Also, with six players on a small laptop, two sizes of phone and a phone on its side, no text is cut off in the clues of any cricketer on the list. |
 | `wifi.js` | Own devices on one Wi-Fi, with everything outside the network blocked: the link has this computer's address, players join by link and by typing the address and code, and two tabs of one browser are two players. A phone that loses its connection notices, and comes back to its seat. When the server stops in the middle of a game, every game waits for it and goes on by itself. An address that someone typed is refused when it's wrong, and otherwise used from then on, also when the server would guess another one. When an old one no longer answers, what someone is typing in its place stays. A page from a plain file server uses the rooms of the same-Wi-Fi server next to it. |
 | `regressions.js` | Things that went wrong once or easily could: a save from Trivia Night keeps its players, keys and clocks, in a new room, a saved game whose questions or genre are gone starts over with the same players, Setup comes back to the same question, a reload in the middle of an answer doesn't stop the game, taking teams away while one of them is answering doesn't either, buzz keys never clash, with each other or with the numbers that pick an answer, a double click on **Continue the game** doesn't buzz, only the first of two buzzes counts, the choices, the scores and the clock all fit on a phone's bar, the newest clue, the choices, the bonus question and the answer are in sight on a phone, also when it is the one screen for everyone, upright or on its side, a finger that scrolls over a choice doesn't pick it, players are told when the game screen is gone, score cards stay compact, and the home screen never scrolls sideways from 320 to 1920 px |
 | `room-rules.js` (the two room servers) | One scripted exchange, message by message, that must go the same way on Cloudflare and on the same-Wi-Fi server: joining, leaving, what is rebuilt and what is dropped, values that aren't what they should be, floods, a host key that doesn't match, and catching up after a quiet spell |
@@ -676,7 +716,7 @@ The site has no secrets. The only secret is the Cloudflare API token, kept in Gi
 - **Every genre has all its questions.** Hollywood was added to the first five, because most famous movies and lines belong to none of those. Nothing on the genre screen says "Coming soon".
 - **The rounds always come in the same order,** whatever order they were picked in, so the cards on the setup screen, the top bar and the final table all agree.
 - **No host** (December 2026): the app runs the game and gives the points. Spoken answers needed a person to judge them, so teams now pick from choices. That also removed undo, score adjustments, the answer key and jumping between rounds. The answer clock went from 5 to 10 seconds, because reading the choices takes time.
-- **A games platform:** the site is now "Who What", a grid of games in the same comic style. The trivia game, now Cinephile, was the first playable one. Math Battle, Fact or Fake and Who Da Contri? followed in December 2026. Four more are placeholder cards.
+- **A games platform:** the site is now "Who What", a grid of games in the same comic style. The trivia game, now Cinephile, was the first playable one. Math Battle, Fact or Fake, Who Da Contri? and IPL HAWA followed in December 2026. Four more are placeholder cards.
 - **Either Join button takes any room code.** The game they join decides what players see.
 - **Always open on the home screen**, with "Continue your game" when one is in progress.
 - **Cloudflare is the production host:** static files, one Durable Object per room, and later D1 for leaderboards, all on the free plan, deployed from GitHub after tests pass.
@@ -687,6 +727,7 @@ The site has no secrets. The only secret is the Cloudflare API token, kept in Gi
 - **Math Battle rewards the fastest player, not the fastest connection:** times come from each player's own screen, within limits. The game always makes new sums, so there is no question list to learn.
 - **Fact or Fake comes with its statements:** its card used to promise a game where players write their own fakes. Ready-made ones are quicker to play and work for any number of players, also for one. Everyone who is right scores, so slow readers aren't left behind.
 - **Who Da Contri? has real photos with free licenses** (December 2026), from Wikimedia Commons, with a credits page. They are in the project, so same-Wi-Fi play works without the internet. They are only cut and made smaller. Everyone who is right scores, because the clock already rewards who is early.
+- **IPL HAWA has text and team colors only** (December 2026): logos and photos of players belong to others, and three clues in text also work on any phone. The wrong names come from the teams, so nobody has to keep lists of them.
 - **Text and emoji only in Cinephile:** no movie frames, posters or photos, for copyright reasons.
 
 ---
@@ -729,7 +770,8 @@ Chosen: **Cloudflare** (see [Cloudflare: the room server](#cloudflare-the-room-s
 - **One device runs the game:** its state and its clocks live in the browser tab that started it. Keep that tab open and in front, because browsers slow down hidden tabs. If it closes, the game waits, and carries on when the same browser opens it again. Don't clear site data mid-game.
 - **Guessing is possible:** with choices on screen, a team can guess. The 1-point cost and the lockout are what discourage it.
 - **Network fairness in Cinephile:** buzzes are credited by arrival time at the page that runs the game, so the person playing there has a small head start (see [Roadmap](#roadmap) item 2).
-- **Questions in the source:** The answers of Cinephile, Fact or Fake and Who Da Contri? are in the page source until content moves to a server. Math Battle makes its sums on the host's screen as the game starts.
+- **IPL HAWA gets old:** players change teams every year, so its list needs a look after each season (see [IPL HAWA](#ipl-hawa)). Its name has a trademark in it, which is fine for game nights but not for a business.
+- **Questions in the source:** The answers of Cinephile, Fact or Fake, Who Da Contri? and IPL HAWA are in the page source until content moves to a server. Math Battle makes its sums on the host's screen as the game starts.
 - **claude.ai preview:** that copy can't reach any relay or room server, so phone buzzers and online play only work from the hosted site.
 - **Fan project:** this is a fan-made game for private game nights, not affiliated with any studio or franchise.
 

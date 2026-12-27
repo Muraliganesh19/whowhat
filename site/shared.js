@@ -179,7 +179,7 @@ function cfRelay(room, role, onMsg, onStatus, opts={}){
 /* ---------- room codes ----------
    The first letter of a room code says which game it belongs to, so any join box can send a player to the
    right page. Cinephile has every letter that isn't listed here. */
-const ROOM_GAMES = {M:'math', F:'fact', C:'contri'};
+const ROOM_GAMES = {M:'math', F:'fact', C:'contri', H:'hawa'};
 const gameOf = code => ROOM_GAMES[code[0]] || 'cinephile';
 const cleanCode = v => String(v||'').toUpperCase().replace(/[^A-Z]/g,'');
 // A player's name, typed here or sent by their device: on one line, at most 18 long, and without characters that nobody sees or that turn the

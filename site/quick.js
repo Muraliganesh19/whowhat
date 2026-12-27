@@ -1,4 +1,4 @@
-// What the quick games share (Math Battle, Fact or Fake and Who Da Contri?). In a quick game everyone gets the same question at the same
+// What the quick games share (Math Battle, Fact or Fake, Who Da Contri? and IPL HAWA). In a quick game everyone gets the same question at the same
 // moment and the next question comes by itself. Players answer on their own devices, or all of them around one screen. This file
 // has the setup screen, the players, the clock, the messages between screens and everything drawn around a question. What every game
 // has is in shared.js: the welcome screen, inviting, pausing and the final scores. A plain script: load it after shared.js.

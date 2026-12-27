@@ -1,11 +1,11 @@
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-// Cinephile lives in site/cinephile/, Math Battle in site/math/, Fact or Fake in site/fact/ and Who Da Contri? in site/contri/; the platform home is site/index.html.
+// Cinephile lives in site/cinephile/, Math Battle in site/math/, Fact or Fake in site/fact/, Who Da Contri? in site/contri/ and IPL HAWA in site/hawa/; the platform home is site/index.html.
 // ctx.broker is set when testing against the local MQTT relays, and null when testing the Cloudflare room server.
 const bq = (ctx, sep) => ctx.broker ? `${sep}broker=${encodeURIComponent(ctx.broker)}` : '';
 const homeUrl = ctx => `${ctx.base}${bq(ctx, '?')}`;
 const hostUrl = ctx => `${ctx.base}cinephile/${bq(ctx, '?')}`;
 const quickUrl = game => (ctx, room) => `${ctx.base}${game}/${room ? `?room=${room}` : ''}${bq(ctx, room ? '&' : '?')}`;
-const mathUrl = quickUrl('math'), factUrl = quickUrl('fact'), contriUrl = quickUrl('contri');
+const mathUrl = quickUrl('math'), factUrl = quickUrl('fact'), contriUrl = quickUrl('contri'), hawaUrl = quickUrl('hawa');
 const playerUrl = (ctx, room) => `${ctx.base}cinephile/?room=${room}${bq(ctx, '&')}`;
 // Cinephile's saved game, on the screen that runs it (the tests call that page "host").
 const KEY = 'who-what-cinephile-v1';
@@ -58,4 +58,4 @@ const hidden = (page, sels) => page.evaluate(sels => sels.map(sel => {
   const all = [...document.querySelectorAll(sel)].filter(e => e.getClientRects().length);
   return all.length ? all.filter(e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2; return r.top < 0 || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight || ![r.top + 5, r.top + r.height / 2, r.bottom - 5].every(y => e.contains(document.elementFromPoint(x, y))); }).length : 1;
 }).reduce((x, y) => x + y), sels.split(', '));
-module.exports = { KEY, hidden, freePort, sleep, choose, jump, question, choice, homeUrl, hostUrl, playerUrl, mathUrl, factUrl, contriUrl, state, assert, newPage, setClock, roomOf, until, noErrors };
+module.exports = { KEY, hidden, freePort, sleep, choose, jump, question, choice, homeUrl, hostUrl, playerUrl, mathUrl, factUrl, contriUrl, hawaUrl, state, assert, newPage, setClock, roomOf, until, noErrors };
