@@ -1,4 +1,4 @@
-/* The look the quick games share (Math Battle and Fact or Fake): the players on the setup screen, the page around a question, scores
+/* The look the quick games share (Math Battle, Fact or Fake and Who Da Contri?): the players on the setup screen, the page around a question, scores
    and player screens. Load it after shared.css and before the game's own <style>, which sets the game's color with --own and --dots. */
 body{grid-template-rows:auto minmax(0,1fr)}
 #top{justify-content:space-between}
@@ -64,7 +64,6 @@ body:not(.at-home) #top .brand{margin-right:auto}
 .pw .said{display:none}
 .pw .rank li{font-size:16px;padding-block:0}.pw .rank em{font-size:24px}
 .pw .verd{width:100%;max-width:620px}
-.hush{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}      /* for screen readers only */
 @media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}.game>.wrap{display:contents}.game .pad,.game .wrap>.said{order:1}.game .ctrl{order:2}.game .wrap>.panel+.panel,.game:not(.one) .wrap:last-child>.panel{order:3}}
 @media(max-width:600px){.game .said{display:none}.game .clk{width:62px}.game .clk b{font-size:25px}.game .qh{flex-wrap:nowrap}.game .sum{margin:.12em 0!important}.game .panel{padding:14px 16px}.rank.full li{grid-template-columns:28px 18px minmax(0,1fr) auto}.rank.full small{display:none}}
 

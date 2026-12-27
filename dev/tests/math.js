@@ -23,7 +23,7 @@ module.exports = {
     const phone = await U.newPage(browser, { ...devices['iPhone 13'] }, errs, 'phone'), laptop = await U.newPage(browser, { viewport: { width: 1280, height: 720 } }, errs, 'laptop');
     const join = async (p, name) => { await p.waitForSelector('#pname'); await p.fill('#pname', name); await p.click('#namef [type=submit]'); U.assert(await U.until(async () => (await p.textContent('#stage')).includes('Waiting for the game to start')), name + ' gets in'); };
     await phone.goto(U.homeUrl(ctx)); await phone.fill('#room', room); await phone.click('#join button'); await join(phone, 'Asha <b>');
-    await laptop.goto(U.hostUrl(ctx)); await laptop.click('.mode.on [data-a=joinin]'); await laptop.fill('.mode.on .mjoin input', room); await laptop.keyboard.press('Enter'); await join(laptop, 'Ravi');   // from Trivia Night's own join box
+    await laptop.goto(U.hostUrl(ctx)); await laptop.click('.mode.on [data-a=joinin]'); await laptop.fill('.mode.on .mjoin input', room); await laptop.keyboard.press('Enter'); await join(laptop, 'Ravi');   // from Cinephile's own join box
     await host.fill('#myname', 'ravi'); await host.click('#mename button');
     let s = await state(host);
     U.assert(s.players.map(p => p.name).join() === 'Asha <b>,Ravi,ravi 2' && s.players[2].me, 'three players with different names: ' + s.players.map(p => p.name));

@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who Da Contri? · Who What</title>
+<meta name="description" content="A quick picture game: a famous person, a food and a famous thing, all from one country. They show one by one. Name the country early for more points.">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../shared.css">
+<link rel="stylesheet" href="../quick.css">
+<style>
+:root{--own:#00796b;--dots:#0f9384}
+
+/* drawn pictures, for the poster and the reel: a person, a food and a thing, each clear or still in squares */
+.dp{display:block;background:#fff;border:3px solid #000;border-radius:10px;box-shadow:4px 4px 0 #000;overflow:hidden;position:relative}
+.dp svg{display:block;width:100%;height:100%}
+.fan{position:absolute;right:clamp(20px,4vw,64px);top:50%;transform:translateY(-50%);z-index:1;display:flex;align-items:center}
+.fan .dp{width:clamp(84px,min(10.5vw,19vh),160px);aspect-ratio:4/5}
+.fan .dp+.dp{width:clamp(92px,min(11.5vw,21vh),176px);aspect-ratio:4/3;margin-left:-10px}
+.fan .dp:nth-child(1){transform:rotate(-5deg);z-index:2}.fan .dp:nth-child(2){transform:translateY(-22%) rotate(3deg)}.fan .dp:nth-child(3){transform:translate(-14%,34%) rotate(-3deg)}
+@media(min-width:861px){.poster .pt{max-width:min(660px,55%)}}
+@media(max-width:860px){.poster{display:flex;flex-direction:column;align-items:flex-start;gap:34px;padding-bottom:40px}.poster .pt{order:0}.fan{order:1;position:relative;right:auto;top:auto;transform:none;align-self:center}}
+
+/* welcome screen: the moving pictures in the demo reel. They must also make sense standing still, for people who turn motion off. */
+.c1{gap:4%!important}
+.c1 .dp,.c2 .dp{height:min(52cqh,24cqw);aspect-ratio:4/3;flex:none}
+.c1 .dp:first-child,.c2 .dp:first-child{aspect-ratio:4/5}
+.c1 .dp:nth-child(1){transform:rotate(-4deg)}.c1 .dp:nth-child(2){transform:rotate(2deg)}.c1 .dp:nth-child(3){transform:rotate(-2deg)}
+.c1 .burst{position:absolute;right:4%;bottom:3%;width:min(34%,60cqh);animation:cpop 6s infinite}
+.c1 .burst>span{font-size:min(clamp(18px,2.4vw,34px),17cqh)}
+@keyframes cpop{0%,30%{transform:scale(0) rotate(-14deg)}38%{transform:scale(1.14)}43%,94%{transform:none}100%{transform:scale(0)}}
+.c2{gap:3%!important}
+.c2 .dp .sq{position:absolute;inset:0;animation:cclear 8s infinite steps(1,end)}
+.c2 .dp:nth-child(3) .sq{animation-name:cclear2}
+@keyframes cclear{0%,30%{opacity:1}31%,96%{opacity:0}97%,100%{opacity:1}}
+@keyframes cclear2{0%,60%{opacity:1}61%,96%{opacity:0}97%,100%{opacity:1}}
+.c3{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:3%!important;align-items:end!important;padding-bottom:0!important}
+.c3 div{height:var(--h);display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 0;border:3px solid #000;border-bottom:0;border-radius:10px 10px 0 0;background:var(--tc);color:#000;font-weight:800;font-size:min(clamp(13px,1.2vw,18px),4.4cqw);line-height:1.15;text-align:center;transform-origin:bottom;animation:cgrow 7s infinite cubic-bezier(.3,1.3,.5,1);animation-delay:var(--w)}
+.c3 b{font:400 clamp(30px,3.6vw,56px)/1 var(--d)}
+@keyframes cgrow{0%,4%{transform:scaleY(0)}18%,92%{transform:none}98%,100%{transform:scaleY(0)}}
+.c4{flex-direction:column;gap:12px!important}
+.c4 .cl{width:min(100%,430px);display:grid;grid-template-columns:22px minmax(0,1fr) auto 48px;gap:12px;align-items:center;background:#fff;color:#111;border:3px solid #000;border-radius:999px;padding:6px 16px 6px 10px;font-weight:800;font-size:clamp(15px,1.3vw,19px);animation:crow 6s infinite;animation-delay:var(--w)}
+.c4 i{width:22px;height:22px;border-radius:50%;border:2px solid #000;background:var(--tc)}
+.c4 small{font-size:14px;font-weight:600;color:var(--mut)}
+.c4 em{font:400 clamp(24px,2.2vw,32px)/1 var(--d);text-align:right}
+@media(max-width:600px){.c4 .cl{grid-template-columns:16px minmax(0,1fr) auto 34px;gap:7px;padding:5px 10px 5px 7px}.c4 i{width:16px;height:16px}.c4 small{font-size:12.5px}}
+.c4 .ok{background:#d4f6e1}.c4 .no{background:#ffe1dd}
+@keyframes crow{0%,3%{opacity:0;transform:translateX(-40px)}9%,88%{opacity:1;transform:none}94%,100%{opacity:0}}
+
+/* the three pictures. .shot is the room there is for them. The person stands beside the other two, or, in a wide and low room, all three
+   are in a row. --H is the height of the whole, which follows from the height or from the width of the room, whichever is tighter */
+.qh .rn{color:#00695c}
+.qh .tag{flex:none;font-weight:800}
+.qh .tag.pro{background:var(--yel);color:#000;border:3px solid #000;padding:3px 14px}
+.game .clk{width:clamp(62px,min(8vw,10vh),112px)}
+.game .clk b{font-size:clamp(25px,min(3.4vw,4.2vh),48px)}
+.round{container-type:inline-size;margin-top:clamp(8px,1vw,14px)}
+.shot{container-type:size;height:min(100vh - var(--off,440px),68cqw,640px);min-height:min(150px,68cqw)}
+.pics{font-size:clamp(13px,min(4.4cqh,2.2cqw),22px);--g:clamp(8px,1.4cqw,14px);--H:min(100cqh,(100cqw - var(--g)/3)/1.467);height:100%;display:grid;justify-content:center;align-content:center;gap:var(--g);grid-template:repeat(2,calc((var(--H) - var(--g))/2))/calc(var(--H)*.8) calc((var(--H) - var(--g))*2/3)}
+.pic{container:pic/inline-size;position:relative;margin:0;border:3px solid #000;border-radius:10px;overflow:hidden;background:#cfc9e2;min-width:0;min-height:0}
+.pic:first-child{grid-row:1/3}
+@container (min-aspect-ratio:23/10){.pics{--H:min(100cqh,(100cqw - 2*var(--g))/3.467);grid-template:var(--H)/calc(var(--H)*.8) calc(var(--H)*4/3) calc(var(--H)*4/3)}.pic:first-child{grid-row:auto}}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pic .sq{image-rendering:pixelated}
+.pic.new img:not(.sq){animation:cshow .5s}
+@keyframes cshow{0%{opacity:0;transform:scale(1.08)}100%{opacity:1;transform:none}}
+.pic .lab{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;background:#fff;color:#111;border:3px solid #000;border-radius:999px;padding:.15em .7em .1em;font:400 clamp(10.5px,10cqw,34px)/1.15 var(--d);letter-spacing:.02em;white-space:nowrap}
+.pic figcaption{position:absolute;inset:auto 0 0;background:#fffffff2;color:#111;border-top:3px solid #000;padding:4px 8px;font-weight:800;line-height:1.2;text-align:center;text-wrap:balance;overflow-wrap:anywhere}
+@container pic (max-width:130px){.pic .more{display:none}.pic figcaption{font-size:12px;padding:2px 3px}}      /* no room for who they are, so only the name */
+.ans{text-align:center;margin:0 0 clamp(8px,1vw,14px)!important;font-size:clamp(30px,min(4.4vw,7vh),68px);line-height:1;color:#111}
+.ans b{font-weight:400;color:#d81200}
+@media(prefers-reduced-motion:reduce){.pic.new img{animation:none!important}}
+
+/* the four countries */
+.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1vw,14px);width:100%}
+.pad :is(button,span){display:flex;align-items:center;justify-content:center;gap:.5em;min-height:clamp(56px,9vh,88px);border:3px solid #000;border-radius:12px;background:#fff;color:#111;padding:6px 10px;font:800 clamp(17px,1.7vw,26px)/1.1 Archivo,sans-serif;text-align:center;overflow-wrap:anywhere;user-select:none;-webkit-user-select:none}
+.pad button{box-shadow:0 5px 0 #000;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.pad button:active:not([disabled]),.pad button[aria-pressed=true]{transform:translateY(3px);box-shadow:0 2px 0 #000}
+.pad button[disabled]{cursor:default;opacity:.45}
+.pad button[aria-pressed=true]{opacity:1;background:var(--yel)}
+.pad .ok{background:var(--grn);color:#fff}
+.pad .out{background:#d9d6e3;color:#5a5470;text-decoration:line-through;text-decoration-thickness:3px}
+.pad .none{color:#a49fb6}
+.pad kbd{flex:none;background:#111;color:#fff;border-radius:6px;min-width:28px;height:28px;display:inline-grid;place-items:center;font-size:16px;font-weight:800;padding:0 6px}
+@media not all and (hover:hover) and (pointer:fine){.pad kbd{display:none}}
+.round+.pad{margin-top:clamp(10px,1.2vw,16px)}      /* on a television that nobody plays on, they are under the pictures */
+.game:not(.one) .round:has(+.pad) .shot{--off:500px}
+
+.note a{color:#0b5c9e}
+
+/* who got it */
+.votes{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:center;margin-top:clamp(10px,1.2vw,16px)}
+.votes>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.votes h3{font-size:clamp(20px,1.7vw,26px);color:var(--mut)}
+.votes span{max-width:100%;display:inline-flex;align-items:center;gap:7px;border:3px solid #000;border-radius:999px;padding:2px 12px 2px 5px;font-weight:800;background:#fff}
+.votes span::before{content:'';flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #000;background:var(--tc)}
+.votes .ok{background:#d4f6e1}.votes .no{background:#ffe1dd}
+.votes em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.votes b{flex:none}
+.verd.ok{background:#177f41}
+.pw .panel,.pw .verd,.pw .pad{max-width:940px}      /* a player's laptop */
+.panel+.verd{order:-1}
+.pbody .plost,.pbody .held{order:-2}
+.qh+.nxt{margin:2px 0 0!important;text-align:left}
+@media(max-width:860px){.pad+.verd{order:1}}
+
+/* everyone around one screen: the pictures get all the height that is left, and the countries are beside them */
+.game.one .mid{align-items:stretch}
+.game.one .round{display:grid;grid-template-rows:auto minmax(0,1fr);container-type:size;min-height:170px;margin-top:8px}
+.game.one .round>.shot{grid-row:2;height:auto;min-height:0}
+.game.one .side{display:grid}
+.game.one .side .pad{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr)}
+.game.one .panel>.low{min-height:56px}
+.low .nxt{margin:8px 0 0!important}
+.low .verd{margin-top:8px!important}
+
+@media(min-width:861px) and (max-height:820px){#stage{--sp:14px}.game,.game .wrap{gap:14px}.game .panel{padding-block:14px}.shot{--off:390px}.game:not(.one) .round:has(+.pad) .shot{--off:360px}}   /* a small laptop shows it all without scrolling */
+@media(min-width:861px) and (max-height:740px){#stage{--sp:10px}.game .panel{padding-block:10px}.shot{--off:372px}.game:not(.one) .round:has(+.pad) .shot{--off:330px}
+  .game .rank:has(>:nth-child(9)){gap:1px}.game .rank:has(>:nth-child(9)) li{padding-block:0}.verd{padding-block:6px}}
+.pw .shot{--off:330px}
+@media(min-width:1600px) and (min-height:900px){       /* a TV is read from the sofa */
+  .wrap:has(>.game){max-width:1560px}
+  .game:not(.one){grid-template-columns:minmax(0,1fr) 400px}
+  .game .said li,.votes span{font-size:22px}
+  .game .qh .tag,.game .rank li{font-size:21px}
+  .game .nxt{font-size:19px}
+  .game:not(.one):has(.rank>:nth-child(7)) .round .shot{--off:660px}.game:not(.one):has(.rank>:nth-child(7)) .round:has(.ans) .shot{--off:630px}      /* more names under the pictures */
+}
+@media(max-width:860px){
+  .game.one .side,.game.one.bz .side{display:block;order:1}
+  .game.one.bz .cards{display:grid}.game.one.bz .ctrl{display:flex}
+  .game.one .cards{order:2}.game.one .ctrl{order:3}
+  .game.one>.wrap>.panel{order:0}
+  .game.one .side .pad{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  .pad{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pad :is(button,span){min-height:clamp(48px,8.4vh,72px);font-size:18px}
+  .shot,.pw .shot{--off:300px}
+  .votes{justify-content:flex-start}
+  .pic figcaption{padding:3px 5px;border-top-width:2px}
+  .qh .tag.pro{padding:2px 10px;font-size:15px}
+  .game:not(.one) .qh .clk,.pw .qh .clk{width:50px}.game:not(.one) .qh .clk b,.pw .qh .clk b{font-size:21px}
+  .game.one{gap:10px!important}
+  .game.one .panel{padding:8px 12px}
+  .game.one .clk{width:46px}.game.one .clk b{font-size:19px}
+  .game.one .round{min-height:150px;margin-top:6px}
+  .game.one .panel>.low{min-height:58px}.low .rest{display:none}.game.one .low .verd{font-size:15px;font-stretch:80%;line-height:1.3;padding:4px 10px;margin-top:6px!important}
+  .game.one .side .pad :is(button,span){min-height:44px;font-size:16px;padding:4px 8px}
+  .game.one .cards:has(>:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
+  .game.one button.ply{min-height:54px;padding:4px 10px}
+  .game.one:has(.ans) .side{display:none}      /* the answer is above the pictures, which can use the room */
+}
+@media(max-width:600px) and (max-height:700px){#stage:has(.game.one){--sp:9px}.game.one{gap:8px!important}.game.one>.wrap{gap:8px!important}.game.one .panel{padding-block:4px}.game.one .clk{width:42px}.game.one .cards,.game.one .side .pad{gap:7px 8px!important}.game.one .ctrl{min-height:40px}.game.one .ctrl .btn{padding-block:7px;font-size:15px;min-height:40px}.game.one .round{min-height:132px}.game.one .low .verd{font-size:14px}.low .nxt{margin-top:4px!important;font-size:15px;line-height:1.3}}
+@media(max-height:480px) and (min-width:500px),(max-height:500px) and (min-width:600px){       /* a phone held sideways: the countries are beside the pictures */
+  #stage{--sp:8px}
+  .game,.game .wrap,.game.one,.game.one>.wrap{gap:10px}
+  .panel{padding:8px 14px 10px!important}
+  .qh .clk{width:46px!important}.qh .clk b{font-size:19px!important}
+  .phd{padding-block:3px}
+  .verd{font-size:17px;padding:5px 16px}
+  .panel{position:relative}
+  .qh+.nxt{position:absolute;inset:14px 0 auto;text-align:center}
+  .shot{--off:150px}.pw .shot{--off:174px}
+  .ans{font-size:30px;margin-bottom:6px!important}
+  .game:not(.one){grid-template-columns:minmax(0,1fr)}
+  .pw .pbody:has(>.pad),.game:not(.one):has(.wrap>.pad){display:grid;grid-template:none/minmax(0,1fr) 200px;align-items:start;gap:10px 14px}
+  .pw .pbody>.pad{grid-area:auto}
+  .game:not(.one)>.wrap{display:contents}
+  .game:not(.one) :is(.said,.wrap:last-child>.panel){order:3}
+  .pbody>.pad,.game:not(.one) .wrap>.pad{grid-template-columns:minmax(0,1fr)}
+  .pad :is(button,span){min-height:44px;font-size:17px}
+  .pbody:has(.pad)>:not(.panel,.pad),.game:not(.one) :is(.verd,.said,.ctrl,.wrap:last-child>.panel){grid-column:1/-1}
+  .game.one:not(.wide){grid-template:auto minmax(0,1fr) auto/minmax(0,1.25fr) minmax(0,1fr)}
+  .game.one:not(.wide)>.wrap>.panel{grid-area:1/1/3/2}
+  .game.one:not(.wide) .ctrl{grid-area:3/1/4/2}
+  .game.one:not(.wide) .side,.game.one:not(.wide,.bz) .side{display:block;grid-area:1/2/2/3}
+  .game.one:not(.wide) .cards,.game.one.bz .cards{display:grid;grid-area:2/2/4/3;align-content:start}
+  .game.one .cards:has(>:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
+  .game.one .side .pad{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .game.one .round{min-height:92px;margin-top:4px}
+  .game.one .panel>.low{min-height:42px}.low .rest{display:none}.game.one .low .nxt{margin-top:4px!important}.game.one .low .verd{font-size:14px;font-stretch:80%;line-height:1.25;padding:3px 8px;margin-top:4px!important}
+  button.ply{min-height:50px;padding:4px 10px}
+}
+@media(max-width:600px),(max-height:500px) and (min-width:600px){       /* five or six players on a phone: the name has a line of its own, and +1 or −1 takes the place of the key */
+  .game.one .cards:has(>:nth-child(5)) button.ply{grid-template-columns:auto minmax(0,1fr);gap:0 6px;padding:1px 8px;min-height:50px}
+  .game.one .cards:has(>:nth-child(5)) button.ply>b{grid-area:1/1/2/3!important;font-size:15px;line-height:1.2}
+  .game.one .cards:has(>:nth-child(5)) button.ply>:is(kbd,small){grid-area:2/1!important;min-width:26px;height:22px;font-size:14px;line-height:1;padding:2px 7px}
+  .game.one .cards:has(>:nth-child(5)) button.ply>em{grid-area:2/2!important;justify-self:end;font-size:23px}
+  .game.one .cards:has(>:nth-child(5)) button.ply:has(>small:not(:empty))>kbd{display:none}
+}
+</style>
+</head>
+<body>
+<header id="top">
+  <a class="plat" href="../index.html" title="All Who What games">‹ Who What</a>
+  <button class="brand" data-a="home">Who Da Contri?</button>
+  <div class="tools"><button class="tb" id="b-hold" data-a="hold" hidden>Pause</button><button class="tb" id="b-ph" data-a="invite" hidden>Invite</button><button class="tb" id="b-snd" data-a="mute">Sound on</button><button class="tb" id="b-fs" data-a="fs">Full screen</button></div>
+</header>
+<main id="stage"><p class="fine">Loading the game…</p></main>
+<div id="modal" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<p id="aloud" class="hush" role="status"></p>
+<script src="../qrcode.js"></script>
+<script src="../shared.js"></script>
+<script src="../quick.js"></script>
+<script src="questions.js"></script>
+<script src="photos.js"></script>
+<script>
+'use strict';   // keeps the functions below inside this block, so they can't replace the ones with the same names in quick.js
+/* What makes this quick game Who Da Contri?. The lobby, players, clock, scores and messages are in quick.js, which also explains these names.
+   A question is {c: the country, opts: four countries, a: which of them is right}. Players get, for its three pictures:
+   p  the names of the photos that are showing. One that is still hidden is '', because its name would let someone look
+   g  for the food and the thing the colored squares that are shown until then, 8 x 6, as RGB in hex
+   t  what is on them, once the round is over */
+{
+const LEVELS={easy:'Easy', tricky:'Tricky'}, ANSWER_MS=5000;
+const KINDS=[['A famous person','Person'],['A food','Food'],['A famous thing','Famous thing']];
+const worthNow=q=>3-q.clue;
+
+/* ---------- the pictures ---------- */
+const TILES=new Map();
+function tiles(hex){                      // the colored squares as a tiny picture (a BMP: blue, green, red, from the bottom row up)
+  if (TILES.has(hex)) return TILES.get(hex);
+  const W=8, H=6, n=W*H*3, b=new Uint8Array(54+n), v=new DataView(b.buffer);
+  b[0]=66; b[1]=77; v.setUint32(2,54+n,true); v.setUint32(10,54,true); v.setUint32(14,40,true); v.setInt32(18,W,true); v.setInt32(22,H,true); v.setUint16(26,1,true); v.setUint16(28,24,true); v.setUint32(34,n,true);
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++) for (let k=0;k<3;k++) b[54+((H-1-y)*W+x)*3+2-k]=parseInt(hex.substr((y*W+x)*6+k*2,2),16);
+  const url='data:image/bmp;base64,'+btoa(String.fromCharCode(...b)); TILES.set(hex,url); return url;
+}
+let last='';                              // the clue that was drawn last. A picture only moves into view when it is new, not whenever the page is drawn again
+function pics(st){
+  const q=st.q, key=q.k+q.clue, fresh=key!==last && q.ph==='open'; last=key;
+  return `<div class="shot"><div class="pics">${KINDS.map(([alt,lab],i)=>{
+    const id=q.p[i], hex=i ? q.g[i-1] : '', t=q.ph==='done' && q.t[i], at=t ? t.indexOf(', ') : -1;
+    return `<figure class="pic${fresh && id && i===q.clue?' new':''}">${hex?`<img class="sq" src="${tiles(hex)}" alt="">`:''}${id?`<img src="img/${id}.webp" alt="${t?'':alt}" decoding="sync">`:`<p class="lab">${lab}?</p>`}${t?`<figcaption>${at<0?esc(t):`${esc(t.slice(0,at))}<span class="more">${esc(t.slice(at))}</span>`}</figcaption>`:''}</figure>`; }).join('')}</div></div>`;
+}
+const early=new Set();
+function fetchSoon(){                     // the game screen gets the photos of this round and the next ones before they are needed
+  for (const q of S.g.qs.slice(S.g.i,S.g.i+2)) for (const [id] of PHOTOS[q.c]) if (!early.has(id)){ early.add(id); new Image().src=`img/${id}.webp`; }
+}
+
+/* ---------- the four countries ----------
+   Buttons for whoever can answer now. Otherwise they are only there to read: on a screen that nobody plays on, and around one screen until
+   someone buzzes. Countries that were already tried there are crossed out. */
+function pad(){
+  const st=V.st, q=st.q, many=!PHONE && around(), tried=many ? S.g.ans.filter(x=>!x.ok).map(x=>x.a) : [];
+  if (q.ph==='ready') return `<div class="pad" aria-hidden="true">${'<span class="none">?</span>'.repeat(4)}</div>`;
+  if (q.ph==='done' || V.me<0) return `<div class="pad" role="group" aria-label="The countries">${q.o.map((n,i)=>`<span${q.ph==='done' && i===q.a?' class="ok"':tried.includes(i)?' class="out"':''}>${esc(n)}</span>`).join('')}</div>`;
+  const off=!canType(), mine=PHONE && IN.k===q.k ? IN.a : null;          // not on the game screen, which may be the one that everybody looks at
+  return `<div class="pad" role="group" aria-label="Which country?">${q.o.map((n,i)=>tried.includes(i)?`<span class="out">${esc(n)}</span>`:`<button data-d="${i}" aria-pressed="${mine===i}"${off?' disabled':''}><kbd>${i+1}</kbd>${esc(n)}</button>`).join('')}</div>`;
+}
+function open(st){
+  if (!PHONE) fetchSoon();
+  return `<div class="round">${pics(st)}</div>${!PHONE && own() && V.me<0 ? pad() : ''}`;
+}
+function verdict(st,me,a){
+  const q=st.q;
+  if (q.ph==='open') return a ? ['','Locked in! Waiting for the others…'] : IN.sent && IN.k===q.k ? ['','Answer sent…'] : null;
+  if (a && a.ok) return ['ok',`You got it! +${plural(a.w,'point')}`];
+  return a ? ['no','Not this time. −1 point'] : ['','No pick from you, so no points.'];
+}
+
+/* ---------- the answer ---------- */
+function votes(st){                       // who was right, and for how much
+  const q=st.q, of=f=>st.players.map((p,i)=>{ const x=q.ans.find(y=>y.i===i); return f(x) ? `<span class="${!x?'':x.ok?'ok':'no'}" style="--tc:${p.c}"><em>${esc(p.n)}</em>${x?`<b>${x.ok?'+'+x.w:'−1'}</b>`:''}</span>` : ''; }).join('');
+  return `<div class="votes">${[['Right',of(x=>x && x.ok)],['Wrong',of(x=>x && !x.ok)],['No pick',of(x=>!x)]].map(([h,L])=>L?`<div><h3>${h}</h3>${L}</div>`:'').join('')}</div>`;
+}
+function answer(st){
+  const q=st.q;
+  return `<div class="round"><h2 class="ans">It’s <b>${esc(COUNTRIES.the(q.o[q.a]||''))}</b>!</h2>${pics(st)}</div>${st.players.length>1 && (PHONE || own())?votes(st):''}`;            // around one screen, the players' cards show who was right
+}
+
+/* ---------- which countries this device has already had, oldest first ---------- */
+const SEEN='who-what-contri-seen';
+const seen=()=>{ try { const a=JSON.parse(localStorage.getItem(SEEN)); return Array.isArray(a)?a:[]; } catch(e){ return []; } };
+function had(L){ const t=L.map(q=>q.c); try { localStorage.setItem(SEEN,JSON.stringify([...seen().filter(x=>!t.includes(x)),...t])); } catch(e){} return L; }
+
+/* ---------- drawn pictures, for the poster and the reel ---------- */
+const G4='stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+const DRAWN=[
+  `<svg viewBox="0 0 120 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 0h120v150H0z" fill="#8fd3ff"/><g ${G4}><path d="M10 154c0-34 20-46 50-46s50 12 50 46z" fill="#1fa857"/><circle cx="60" cy="68" r="34" fill="#ffd60a"/><path d="M26 62C22 28 44 18 60 18s38 10 34 44c-8-16-20-20-34-20s-26 4-34 20z" fill="#2a1a12"/><path d="M45 86q15 14 30 0z" fill="#8c1027"/><path d="M42 80q9-8 18 0 9-8 18 0" fill="none"/></g><circle cx="47" cy="66" r="5"/><circle cx="73" cy="66" r="5"/></svg>`,
+  `<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 0h160v120H0z" fill="#ffe7b8"/><g ${G4}><path d="M24 34q56-30 112 0L80 112z" fill="#ffd23f"/><path d="M18 36q62-36 124 0-4 12-14 8-48-26-96 0-10 4-14-8z" fill="#c9782b"/><circle cx="64" cy="54" r="10" fill="#e23b2e"/><circle cx="98" cy="56" r="10" fill="#e23b2e"/><circle cx="80" cy="82" r="9" fill="#e23b2e"/></g></svg>`,
+  `<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 0h160v120H0z" fill="#9adcf5"/><path d="M0 98h160v22H0z" fill="#58b368"/><g ${G4} fill="#fff" transform="rotate(7 80 104)"><path d="M58 104V86h44v18zM60 86V68h40v18zM60 68V50h40v18zM62 50V32h36v18zM67 32V16h26v16z"/><path d="M70 104v-9m10 9v-9m10 9v-9M71 86v-9m9 9v-9m9 9v-9M71 68v-9m9 9v-9m9 9v-9M72 50v-9m8 9v-9m8 9v-9" stroke-width="3"/></g></svg>`
+];
+const squares=rows=>`<svg class="sq" viewBox="0 0 8 6" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">${rows.map((r,y)=>[...r].map((c,x)=>`<path d="M${x} ${y}h1v1h-1z" fill="${{s:'#ffe7b8',c:'#c9782b',y:'#ffd23f',r:'#e2673a',b:'#9adcf5',w:'#e4eef2',g:'#58b368',d:'#9fb4bd'}[c]}"/>`).join('')).join('')}</svg>`;
+const SQ=[squares(['ssccccss','cccyyccc','syrryrys','ssyyrrss','sssyryss','ssssysss']),squares(['bbbbwwbb','bbbwwdbb','bbbwdwbb','bbbwwwbb','bbwdwwbb','ggwwwggg'])];
+const card=(i,inside)=>`<div class="dp">${inside||DRAWN[i]}</div>`;
+
+function demoSlides(){
+  const bar=(n,t,h,c,k)=>`<div style="--h:${h}%;--tc:${c};--w:${(k*.3).toFixed(1)}s"><b>${n}</b>${t}</div>`;
+  const row=(c,n,t,p,k)=>`<div class="cl ${p[0]==='+'?'ok':'no'}" style="--tc:${c};--w:${(k*.5).toFixed(1)}s"><i></i><span>${n}</span><small>${t}</small><em>${p}</em></div>`;
+  return [
+    ['Three pictures, one country','A famous person, a food and a famous thing, all from the same place. Which country is it?',
+      `<div class="sc c1">${card(0)}${card(1)}${card(2)}${burst('Italy!','#1fa857')}</div>`],
+    ['One clue at a time','At first only the person is clear. Pick a country, or wait: the food comes next, then the famous thing.',
+      `<div class="sc c2">${card(0)}${card(1,DRAWN[1]+SQ[0])}${card(2,DRAWN[2]+SQ[1])}</div>`],
+    ['Early is worth more','Right on the person alone is 3 points, then 2, then 1. A wrong pick costs a point, so don’t just guess.',
+      `<div class="sc c3">${bar('+3','Person',88,'#ffd60a',0)}${bar('+2','and food',66,'#6fe0a0',1)}${bar('+1','All three',46,'#8fd3ff',2)}${bar('−1','Wrong',34,'#ff8a80',3)}</div>`],
+    ['Know it, or wait?','You get one try in each round. Play 5, 10 or 15 rounds, easy or tricky.',
+      `<div class="sc c4">${row('#2f8bff','Asha','on the person','+3',0)}${row('#25c06a','Ravi','on the food','+2',1)}${row('#ffb000','Mei','too soon','−1',2)}</div>`]
+  ];
+}
+const ART=`<div class="fan" aria-hidden="true">${card(0)}${card(1,SQ[0])}${card(2,SQ[1])}</div>`;
+const NOTES={easy:'Easy: the wrong countries are from other parts of the world.', tricky:'Tricky: the wrong countries are neighbors, or easy to mix up.'};
+const POINTS='Right with only the person showing: 3 points. With the food too: 2 points. With all three: 1 point.';
+quickGame({
+  id:'contri', name:'Who Da Contri?', save:'who-what-contri-v1', one:'round', many:'Rounds',
+  counts:[5,10,15], clocks:[5,10,15], levels:LEVELS, set:{n:10, level:'easy', secs:10},
+  slides:demoSlides(), art:ART,
+  about:{own:'One country, three pictures: a person, a food and a famous thing. The sooner you know it, the more you score.',
+    one:'One country, three pictures: a person, a food and a famous thing. Buzz when you know it. The sooner, the better.'},
+  rules:{own:['There are three pictures from one country. At first only the person is clear. The food shows next, and then the famous thing.','Pick one of the four countries now, or wait for the next clue. You get one try, and your pick stays secret until the round is over.',POINTS,'A wrong pick costs 1 point. No pick is 0 points. Everyone who is right scores.'],
+    one:['There are three pictures from one country. At first only the person is clear. The food shows next, and then the famous thing.',`Know the country? ${TOUCH?'Tap your name':'Press your key, or tap your name'}. Then you have ${ANSWER_MS/1000} seconds to pick it from the four.`,POINTS,'Wrong, or no pick in time: you lose 1 point and sit that round out, and the others go on.']},
+  tip:'Everyone plays for themselves. The sooner you’re right, the more you score.',
+  note:set=>`${NOTES[set.level]} <a href="credits.html" target="_blank" rel="noopener">Who took the photos</a>`,
+  race:false, clues:3, answerMs:ANSWER_MS, ask:'pick the country', word:(st,a)=>COUNTRIES.the(st.q.o[a]).replace(/^t/,'T'), showMs:7000, under:true,
+  make:set=>had(COUNTRIES.make(set.n,set.level,seen())),
+  swap:(q,qs,set)=>had([COUNTRIES.swap(qs,set.level,seen())])[0],
+  show:(q,clue)=>({o:q.opts, p:PHOTOS[q.c].map(([id],i)=>i<=clue?id:''), g:PHOTOS[q.c].slice(1).map(x=>x[1])}),
+  reveal:q=>({p:PHOTOS[q.c].map(x=>x[0]), t:COUNTRIES.find(q.c).pics.map(x=>x.t)}),
+  read:(q,N,T)=>{ const L=(a,n,f)=>Array.from({length:n},(_,i)=>f(T(Array.isArray(a)?a[i]:'',300)));
+    return {o:L(q.o,4,x=>x.slice(0,30)), p:L(q.p,3,x=>/^[0-9a-f]{10}$/.test(x)?x:''), g:L(q.g,2,x=>/^[0-9a-f]{288}$/.test(x)?x:''), t:L(q.t,3,x=>x.slice(0,60))}; },
+  tag:st=>st.q.ph==='open' || st.q.ph==='buzz' ? `<span class="tag pro">★ ${plural(worthNow(st.q),'point')}</span>` : `<span class="tag">${LEVELS[st.set.level]}</span>`,
+  open, done:answer, verdict, pad,
+  press:d=>send(Number(d)),
+  key:k=>({1:'0', 2:'1', 3:'2', 4:'3'})[k]||'',
+  stat:p=>p.r+' right',
+  aloud:(st,me)=>{ const q=st.q, names=q.o && q.o.join(', ').replace(/, (?=[^,]*$)/,' or ');
+    if (q.ph==='done') return `${me>=0?verdict(st,me,q.ans.find(x=>x.i===me))[1].replace(/\w$/,'$&.')+' ':''}It’s ${COUNTRIES.the(q.o[q.a])}. ${q.t.join('. ')}.`;
+    return q.ph==='open' ? `${q.clue ? `${KINDS[q.clue][1]} is showing.` : `Round ${q.i+1}. ${names}?`} ${plural(worthNow(q),'point')}.` : ''; }
+});
+}
+</script>
+</body>
+</html>
