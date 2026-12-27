@@ -438,7 +438,7 @@ setInterval(paint,100);
 /* ---------- actions ---------- */
 const A={
   ...FLOW,
-  home:()=>{ if (S.view!=='home') change(()=>{ if (S.view==='play' || S.view==='final') S.resume=S.view; if (S.g) park(S); S.view='home'; }); },
+  home:()=>{ const go=()=>{ if (S && S.view!=='home') change(()=>{ if (S.view==='play' || S.view==='final') S.resume=S.view; if (S.g) park(S); S.view='home'; }); }; if (S.view==='play') askExit(go); else go(); },
   mode:d=>{ if (WAYS[d.m]) startMode(d.m); }, resume,
   invite:()=>openInvite(inviteBox()),
   addp:()=>{ let k=1; while (S.players.some(p=>p.name.toLowerCase()==='player '+k)) k++; change(()=>{ addPlayer('Player '+k); }); const f=$('#ln'+(S.players.length-1)); if (f) f.select(); },
@@ -515,8 +515,10 @@ document.addEventListener('submit',e=>{
 });
 
 /* ---------- boot ---------- */
+const leaver = () => PHONE ? (PH.st && PH.me>=0 && !PH.st.one && PH.st.v!=='final' && !hostQuiet() ? 'player' : '')      // who would leave, see exitGuard in shared.js
+  : !S ? '' : S.view==='play' ? (own()?'runs':'one') : S.view==='lobby' && own() && S.players.some(p=>!p.me && online(p)) ? 'waits' : '';
 function quickGame(game){
-  G=game; if (PHONE){ phoneBoot(); return; }
+  G=game; exitGuard(leaver); if (PHONE){ phoneBoot(); return; }
   S=load()||fresh(); if (gameOf(S.room)!==G.id) S.room=newRoom(G.id);
   try { X.name=cleanName(localStorage.getItem('mtn-name')||''); } catch(e){}
   render();

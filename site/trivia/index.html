@@ -823,6 +823,7 @@ function mirrorRender(st,force){
   return true;
 }
 document.addEventListener('keydown', e=>{
+  if (PHONE && !$('#modal').hidden){ if (e.key==='Escape') closeModal(); return; }
   if (!PHONE || !PH.st || PH.team==null || PH.edit || e.repeat) return;
   if (e.target.closest && e.target.closest('input,textarea')) return;
   const {b,opts}=phInfo(PH.st), i=Number(e.key)-1;
@@ -1426,7 +1427,7 @@ function teamPress(t){
   if (ROUND[S.view]) buzz(t);
   else if (S.view==='r4') auBid(t);
 }
-const A = {...FLOW, home:()=>go('home'),
+const A = {...FLOW, home:()=>{ if (OFF.includes(S.view)) go('home'); else askExit(()=>{ if (S) go('home'); }); },
   go:d=>{ if (over()) A.change(); else go(d.v); }, setn:d=>setN(d.n), addp:addPlayer, dropp:d=>dropPlayer(+d.i), resume, skip, hold,
   start:()=>anew('rules'), end:()=>askEnd(finish), again:()=>anew('r1'), change:()=>anew('setup'),
   team:d=>teamPress(+d.t), mine:()=>{ const me=mySeat(); if (me!=null) teamPress(me); },
@@ -1502,6 +1503,8 @@ const start = d => {
   const letGo=()=>{ stopClocks(); if (NET.r){ NET.r.close(); NET.r=null; } S=null; $('#board').hidden=true; };      // everything here stops without S
   takeCharge('trivia',letGo,()=>S.view==='home' && !inProgress() && !over()).then(ok=>{ if (ok) netStart(); });
 };
+exitGuard(()=>PHONE ? (PH.st && PH.team!=null && PH.st.v!=='final' && !hostQuiet() ? 'player' : '')      // who would leave, see shared.js
+  : !S ? '' : !OFF.includes(S.view) ? (own()?'runs':'one') : S.view==='setup' && own() && !over() && active().some((t,i)=>phonesFor(i)>(mySeat()===i?1:0)) ? 'waits' : '');
 if (PHONE) phoneBoot();
 else if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
 }

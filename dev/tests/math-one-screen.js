@@ -83,7 +83,7 @@ module.exports = {
     await p.keyboard.press('ArrowRight'); let old = await open(3); await p.keyboard.press('Space'); await ph('ready', 'Space pauses');
     const paused = await p.textContent('.game'); U.assert(s.g.hold && ![old, s.g.qs[3]].some(x => paused.includes(x.t)) && (await p.textContent('.sum')) === 'Sum 4 is next', 'without giving away the next sum'); await U.sleep(3500); U.assert((await state(p)).g.ph === 'ready', 'and nothing moves');
     await p.keyboard.press('Space'); q = await open(3); U.assert(q.t !== old.t, 'another sum took its place');
-    old = q; await p.click('.brand'); await p.click('[data-a=resume]'); q = await open(3); U.assert(q.t !== old.t, 'and also after leaving for the welcome screen'); await p.reload(); await p.waitForSelector('.home');
+    old = q; await p.click('.brand'); await p.click('#modal [data-a=leave]'); await p.click('[data-a=resume]'); q = await open(3); U.assert(q.t !== old.t, 'and also after leaving for the welcome screen'); await p.reload(); await p.waitForSelector('.home');
     U.assert((await p.textContent('[data-a=resume]')).includes('local game'), 'the welcome screen offers to go on'); await p.click('[data-a=resume]');
     U.assert((await open(3)).t !== q.t && pts() === '-2,0,0', 'with another sum and the same scores');
     await p.click('[data-a=skip]'); await ph('done', 'a sum can be skipped'); U.assert(pts() === '-2,0,0', 'without points');
