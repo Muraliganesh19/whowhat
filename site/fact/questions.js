@@ -22,7 +22,24 @@ const FACTS = (() => {
       [FACT, 'A hippo can run faster than most people.', 'They look slow, but on land they can reach about 30 km/h.'],
       [FACT, 'A newborn kangaroo is smaller than your thumb.', 'It’s about the size of a jelly bean, and does the rest of its growing in the pouch.'],
       [FAKE, 'An owl can spin its head in a full circle.', 'It can turn it about three quarters of the way, which is still pretty creepy.'],
-      [FAKE, 'Koalas are bears.', 'They carry their babies in a pouch, like kangaroos do.']
+      [FAKE, 'Koalas are bears.', 'They carry their babies in a pouch, like kangaroos do.'],
+      [FACT, 'An octopus has three hearts, maybe for three times the heartbreak.', 'Two pump blood to its gills, and one sends it around the rest of the body.'],
+      [FAKE, 'Penguins fly south in a V every winter.', 'They can’t fly at all. They gave it up to become brilliant swimmers.'],
+      [FACT, 'Blue whales are the biggest animals known to have ever lived, dinosaurs included.', 'They can grow to about 30 meters long and weigh more than 150 metric tons.'],
+      [FACT, 'Dolphins are mammals, not big shiny fish.', 'They breathe air, have warm blood and feed their babies milk.'],
+      [FAKE, 'Every bird in the world builds its nest up in a tree.', 'Many nest on cliffs, in burrows, on the ground or on floating plants.'],
+      [FAKE, 'A group of lions is called a school.', 'It’s called a pride. Schools are for fish.'],
+      [FAKE, 'Toads give warts to anyone who picks them up.', 'Warts come from a virus that people pass on. Toads are just bumpy.'],
+      [FAKE, 'Bats dive at people’s heads because they want to nest in their hair.', 'They’re after the bugs flying around you. Your hairstyle is safe.'],
+      [FACT, 'A grown-up elephant can’t jump.', 'It’s too heavy, and its legs aren’t made for it. Even in a hurry, it keeps a foot on the ground.'],
+      [FAKE, 'Flamingos are bright pink from the moment they hatch.', 'Chicks are gray or white. The pink comes later, from the shrimp and algae they eat.'],
+      [FACT, 'Penguins have knees, tucked away inside their chubby feathers.', 'Their legs are longer than they look, and stay bent under all that fluff.'],
+      [FACT, 'A group of owls is called a parliament.', 'Nobody knows if they ever vote on anything.'],
+      [FAKE, 'A housefly can spend a whole year buzzing around your kitchen.', 'A grown-up fly usually lives for only a few weeks.'],
+      [FAKE, 'Male and female mosquitoes both bite you for your blood.', 'Only the females bite, because they need blood to make eggs. The males drink nectar.'],
+      [FAKE, 'A purring cat is always a happy cat.', 'Cats also purr to calm themselves down when they’re scared or hurt.'],
+      [FAKE, 'Cats always land safely on their feet, even when they slip off a low chair.', 'They need time in the air to turn around. And a fall from high up can still hurt them badly.'],
+      [FAKE, 'Milk is the perfect drink for every grown-up cat.', 'Most grown-up cats can’t digest cow’s milk well, and it upsets their stomachs.']
     ],
     'Food': [
       [FACT, 'Honey in a sealed jar almost never goes bad.', 'There’s so little water in it that germs can’t grow.'],
@@ -40,7 +57,21 @@ const FACTS = (() => {
       [FAKE, 'Fortune cookies were invented in China.', 'They started out in Japan and became famous in California.'],
       [FACT, 'The Indian cheese paneer doesn’t melt when you fry it.', 'It’s set with lemon juice or vinegar, so it keeps its shape when it’s hot.'],
       [FAKE, 'Chilies first grew in India.', 'They come from the Americas. Portuguese ships brought them to India about 500 years ago.'],
-      [FACT, 'Popcorn pops because there’s water inside it.', 'Each kernel holds a tiny drop. It turns to steam, and bang!']
+      [FACT, 'Popcorn pops because there’s water inside it.', 'Each kernel holds a tiny drop. It turns to steam, and bang!'],
+      [FACT, 'Sushi as we know it today was created in Japan.', 'It grew out of a much older way of keeping fish in rice, found in other parts of Asia too.'],
+      [FAKE, 'Pizza was invented in India.', 'The pizza we know, with tomato and cheese, comes from Naples in Italy.'],
+      [FACT, 'Chocolate starts its delicious life as beans.', 'They’re the seeds of the cacao tree, roasted and ground up.'],
+      [FACT, 'Pasta is one of Italy’s most famous foods.', 'It comes in hundreds of shapes, and every region has its favorites.'],
+      [FAKE, 'If you swallow a watermelon seed, a tiny vine starts growing in your stomach.', 'No sunlight and lots of acid make you a terrible greenhouse. The seed just passes through.'],
+      [FAKE, 'Sugar turns kids into unstoppable little tornadoes.', 'Careful studies found no such effect. It’s usually the party that gets them excited.'],
+      [FAKE, 'Drinking coffee stops you from growing and keeps you short forever.', 'There’s no good evidence for that. How tall you get is mostly in your genes.'],
+      [FAKE, 'Spicy food burns holes straight through your stomach.', 'It only feels like fire, because chili sets off the nerves that sense heat.'],
+      [FAKE, 'Bananas grow on big trees with wooden trunks.', 'A banana plant is a giant herb. What looks like a trunk is tightly rolled leaves.'],
+      [FACT, 'Cashew nuts grow dangling underneath a bright fruit called a cashew apple.', 'There’s just one nut on each fruit, inside a curved shell.'],
+      [FACT, 'Mumbai’s famous vada pav is basically a spicy potato burger.', 'A vada is a fried potato ball, and pav is a soft bun. Chutney goes in between.'],
+      [FACT, 'The batter for idli and dosa is traditionally made from rice and urad dal.', 'It ferments overnight, which makes idlis fluffy and gives them a light tang.'],
+      [FACT, 'Masala chai is tea simmered with milk, sugar and spices.', 'Cardamom, ginger, cinnamon and cloves are common ones. Every family has its own mix.'],
+      [FACT, 'A baker’s dozen is 13, not 12.', 'Bakers used to add an extra loaf, so that nobody could say they sold too little bread.']
     ],
     'Space': [
       [FAKE, 'You can see the Great Wall of China from the Moon.', 'It’s far too thin. Even from a spaceship close to Earth, it’s very hard to spot.'],
@@ -58,7 +89,12 @@ const FACTS = (() => {
       [FAKE, 'People have walked on Mars.', 'Only robots have been there so far.'],
       [FACT, 'You would weigh less on the Moon.', 'About a sixth of what you weigh here, so you could jump really high.'],
       [FAKE, 'The Sun is the biggest star there is.', 'It’s a middling one. Some stars are hundreds of times wider.'],
-      [FAKE, 'Saturn has rings, but no other planet does.', 'Jupiter, Uranus and Neptune have them too. Saturn’s are just the easiest to see.']
+      [FAKE, 'Saturn has rings, but no other planet does.', 'Jupiter, Uranus and Neptune have them too. Saturn’s are just the easiest to see.'],
+      [FACT, 'The Sun is a star, just standing much closer to the camera.', 'It’s a fairly ordinary one. It only looks so big because it’s so near.'],
+      [FAKE, 'Astronauts can take off their helmets and breathe normally out in space.', 'Space is almost empty, so there’s no air to breathe.'],
+      [FACT, 'Jupiter is the heavyweight champion among the planets in our solar system.', 'It weighs more than twice as much as all the other planets put together.'],
+      [FAKE, 'Venus sits in the front row, closest to the Sun.', 'Mercury is closest. Venus is second, though its thick air makes it even hotter.'],
+      [FACT, 'The Earth goes around the Sun, not the other way around.', 'One lap takes a year. Long ago, most people were sure it was the other way around.']
     ],
     'Your body': [
       [FAKE, 'People only use about 10% of their brains.', 'You use all of it, even when you’re asleep.'],
@@ -77,7 +113,17 @@ const FACTS = (() => {
       [FACT, 'The inside of your stomach gets a new surface every few days.', 'New cells and a coat of slime keep your stomach from digesting itself.'],
       [FAKE, 'Chewing gum stays inside you for seven years if you swallow it.', 'It goes through you like any other food you can’t digest.'],
       [FACT, 'There’s enough iron in a grown-up to make a small nail.', 'About 3 or 4 grams of it, and most is in their blood.'],
-      [FACT, 'You can’t make yourself giggle by tickling yourself.', 'Your brain knows what’s coming, which spoils the surprise.']
+      [FACT, 'You can’t make yourself giggle by tickling yourself.', 'Your brain knows what’s coming, which spoils the surprise.'],
+      [FACT, 'Your body uses oxygen to get energy out of your food.', 'That’s why you never stop breathing, even when you’re asleep.'],
+      [FACT, 'Your skin is the largest organ of your body.', 'A grown-up has between 1.5 and 2 square meters of it.'],
+      [FACT, 'Red blood cells carry oxygen around your body.', 'They’re full of hemoglobin, which holds on to the oxygen and gives blood its red color.'],
+      [FAKE, 'Your heart sits on the right side of your chest.', 'For nearly everyone, it’s near the middle, tilted a little to the left.'],
+      [FACT, 'A full set of grown-up teeth is 32, wisdom teeth included.', 'Without the four wisdom teeth, it’s 28.'],
+      [FAKE, 'Every human has the same fingerprints, to save ink.', 'Yours are all your own. Even identical twins have different ones.'],
+      [FACT, 'Yawning is contagious. You might even yawn while reading this.', 'Seeing, hearing or just reading about a yawn can set one off.'],
+      [FAKE, 'Sitting right in front of the TV ruins your eyes forever.', 'Your eyes may get tired, but they recover.'],
+      [FAKE, 'Reading in dim light wrecks your eyesight for good.', 'It makes your eyes work harder and feel tired. A rest fixes that.'],
+      [FAKE, 'If you swim right after lunch, you’ll get cramps and sink like a brick.', 'You may feel a bit slow, but there’s no proof that a full stomach makes you sink.']
     ],
     'Places': [
       [FACT, 'The Eiffel Tower gets taller in summer.', 'Metal grows a little when it’s hot. In winter, the tower shrinks back again.'],
@@ -95,7 +141,17 @@ const FACTS = (() => {
       [FACT, 'India has more people than any other country.', 'It passed China in 2023.'],
       [FACT, 'There are places where the Sun shines at midnight.', 'Near the North and South Poles, it doesn’t set for weeks in summer.'],
       [FAKE, 'The Leaning Tower of Pisa was built leaning on purpose.', 'The ground was too soft, and it began to tilt while they were still building it.'],
-      [FAKE, 'The Statue of Liberty has always been green.', 'It was shiny brown copper. Years of weather turned it green.']
+      [FAKE, 'The Statue of Liberty has always been green.', 'It was shiny brown copper. Years of weather turned it green.'],
+      [FACT, 'The Pacific Ocean is the biggest puddle on Earth.', 'It covers about a third of the planet, more than all the land put together.'],
+      [FAKE, 'In Japan, you pay for your ramen in yuan.', 'Japan uses the yen. The yuan is from China.'],
+      [FACT, 'Mount Everest is in the Himalayas.', 'So are most of the other mountains over 8,000 meters.'],
+      [FACT, 'Africa is the second-largest continent.', 'Only Asia is bigger. Africa has about a fifth of all the land on Earth.'],
+      [FAKE, 'The whole world shares one time zone, so that nobody misses a video call.', 'There are dozens. When it’s lunchtime in London, it’s late afternoon in Delhi.'],
+      [FAKE, 'The Eiffel Tower stands in London, right beside Big Ben.', 'Wrong side of the English Channel. It’s in Paris.'],
+      [FACT, 'The Great Barrier Reef is off the coast of Australia.', 'It’s the biggest coral reef system in the world, about 2,300 km long.'],
+      [FAKE, 'In South Korea, you pay for street food in yen.', 'South Korea uses the won. The yen is from Japan.'],
+      [FAKE, 'Iceland is in the southern half of the world.', 'It’s far up in the North Atlantic, just below the Arctic Circle.'],
+      [FACT, 'Mount Fuji is in Japan.', 'It’s the country’s tallest mountain, and a volcano that last erupted in 1707.']
     ],
     'Everyday life': [
       [FAKE, 'Lightning never strikes the same place twice.', 'Tall buildings get hit again and again, sometimes 20 times in a year.'],
@@ -115,7 +171,8 @@ const FACTS = (() => {
       [FAKE, 'A plane’s black box is black.', 'It’s bright orange, so it’s easier to find.'],
       [FACT, 'Sticky notes use a glue that came out wrong.', 'A scientist wanted a very strong glue and got a weak one. It found a job years later.'],
       [FACT, 'Some pen caps have a hole so you can still breathe if one gets stuck in your throat.', 'Air can get through the hole while help is on the way.'],
-      [FAKE, 'Water always drains the other way around in Australia.', 'The Earth’s spin is far too gentle for that. It’s the shape of the sink that matters.']
+      [FAKE, 'Water always drains the other way around in Australia.', 'The Earth’s spin is far too gentle for that. It’s the shape of the sink that matters.'],
+      [FAKE, 'Hospitals fill up with people acting strangely whenever there’s a full moon.', 'Big studies found no real rise in patients or crime when the Moon is full.']
     ],
     'Games': [
       [FACT, 'Chess began in India.', 'It grew out of a game called chaturanga, about 1,500 years ago.'],
@@ -134,25 +191,112 @@ const FACTS = (() => {
       [FACT, 'The man who invented the Rubik’s Cube took about a month to solve it.', 'Ernő Rubik taught design in Hungary, and he had no instructions to look at.'],
       [FACT, 'Opposite sides of normal dice always add up to seven.', 'Go on, check one.'],
       [FACT, 'In tennis, “love” means zero.', 'So “love all” means nobody has any points yet.'],
-      [FAKE, 'A cricket ball is hollow, just like a tennis ball.', 'It’s cork wrapped in string, inside a leather cover.']
+      [FAKE, 'A cricket ball is hollow, just like a tennis ball.', 'It’s cork wrapped in string, inside a leather cover.'],
+      [FACT, 'A football (soccer) team has 11 players on the field.', 'Ten of them run around, and one is the goalkeeper.'],
+      [FAKE, 'In cricket today, an over is eight balls long.', 'It’s six, plus extra ones for wides and no-balls. Long ago, Australia did bowl eight.'],
+      [FACT, 'Wimbledon is one of the world’s most famous tennis tournaments.', 'It’s also the oldest. It began in 1877, and it’s still played on grass.'],
+      [FAKE, 'Usain Bolt became famous for sprinting underwater.', 'He did it on a running track, where he set his 100 and 200 meter world records in 2009.'],
+      [FACT, 'The football (soccer) World Cup comes around every four years.', 'It began in 1930. Only World War 2 got in the way, in 1942 and 1946.'],
+      [FACT, 'Fans call the cricketer Sachin Tendulkar the “Master Blaster.”', 'They also call him the Little Master.'],
+      [FAKE, 'The man on the Monopoly box wears a monocle.', 'He has a top hat and a mustache. Lots of people remember a monocle that isn’t there.'],
+      [FAKE, 'In an IPL match, each team gets 50 overs to bat.', 'It’s 20. Matches with 50 overs are called one-day cricket.'],
+      [FACT, 'In cricket, hitting the ball over the boundary without a bounce scores six runs.', 'If it bounces on the way, it’s four.'],
+      [FACT, 'Ludo comes from an old Indian board game called Pachisi.', 'People played it centuries ago, on cloth boards in the shape of a cross.']
     ],
     'Show time': [
       [FACT, 'Mickey Mouse was nearly called Mortimer.', 'Walt Disney’s wife, Lillian, talked him into Mickey.'],
       [FACT, 'Simba is the Swahili word for lion.', 'So the hero of The Lion King is a lion called Lion.'],
       [FACT, 'Toy Story was the first full-length computer-animated film.', 'It came out in 1995.'],
       [FACT, 'India makes more films every year than the USA.', 'They’re made in more than 20 languages. Bollywood is only one part of it.'],
-      [FAKE, 'A piano has more black keys than white keys.', 'A full one has 52 white keys and 36 black ones.'],
       [FACT, 'You can’t see any eyebrows on the Mona Lisa.', 'She may have had some once. They seem to have faded or been cleaned off.'],
       [FAKE, 'Batman has superpowers.', 'He just has money, gadgets and a lot of practice.'],
-      [FACT, 'Beethoven kept writing music after he went deaf.', 'He could hear almost nothing when he wrote his famous Ninth Symphony.'],
       [FAKE, 'Spider-Man comes from DC Comics, just like Batman.', 'He belongs to Marvel. Batman and Superman are DC.'],
       [FACT, 'In Tom and Jerry, Tom was first called Jasper.', 'That was in the very first cartoon, in 1940.'],
       [FAKE, 'Nemo in Finding Nemo is a goldfish.', 'He’s a clownfish, and his dad crosses the ocean to find him.'],
       [FAKE, 'The rat in Ratatouille is called Ratatouille.', 'He’s called Remy. Ratatouille is the dish he cooks.'],
+      [FAKE, 'Harry Potter sleeps in the attic at his aunt and uncle’s house.', 'He starts out in the cupboard under the stairs. Later he gets Dudley’s spare bedroom.'],
+      [FAKE, 'Pikachu is a rabbit.', 'It’s the Mouse Pokémon. It just has very long ears.'],
+      [FAKE, 'Pablo Picasso painted the Mona Lisa.', 'That was Leonardo da Vinci, nearly 400 years before Picasso was born.'],
+      [FAKE, 'Pikachu’s tail has a black tip.', 'It’s yellow at the tip, with brown near the body. It’s the ears that have black tips.'],
+      [FAKE, 'Mickey Mouse’s red shorts are held up by suspenders.', 'They just have two big white buttons. Many people remember suspenders anyway.'],
+      [FAKE, 'Superman gets his powers from drinking giant buckets of coffee.', 'They come from our yellow Sun. No espresso needed.'],
+      [FACT, 'Spider-Man’s everyday name is Peter Parker.', 'That’s the original one, from 1962. Other heroes have worn the mask since.'],
+      [FAKE, 'When he isn’t being Batman, Bruce Wayne runs a bakery.', 'He’s a billionaire, and his family’s company is called Wayne Enterprises.'],
+      [FAKE, 'Harry Potter’s lightning scar is on his left cheek.', 'It’s on his forehead, usually hidden under his messy hair.'],
+      [FACT, 'Sherlock Holmes lived at 221B Baker Street in London.', 'There’s a museum about him on that street, even though he never existed.'],
+      [FACT, 'Shah Rukh Khan is often called the “King of Bollywood.”', 'Fans also call him King Khan, or just SRK.'],
+      [FACT, 'The film RRR won an Oscar for its song “Naatu Naatu.”', 'It was Best Original Song in 2023, a first for an Indian film.']
+    ],
+    'Music': [
+      [FAKE, 'A piano has more black keys than white keys.', 'A full one has 52 white keys and 36 black ones.'],
+      [FACT, 'Beethoven kept writing music after he went deaf.', 'He could hear almost nothing when he wrote his famous Ninth Symphony.'],
       [FACT, 'Violin bows are strung with horsehair.', 'It comes from the tail, and one bow needs about 150 hairs.'],
       [FAKE, 'A normal guitar has eight strings.', 'It has six. Most bass guitars have four.'],
-      [FAKE, 'Harry Potter sleeps in the attic at his aunt and uncle’s house.', 'He starts out in the cupboard under the stairs. Later he gets Dudley’s spare bedroom.'],
-      [FAKE, 'Pikachu is a rabbit.', 'It’s the Mouse Pokémon. It just has very long ears.']
+      [FACT, 'Michael Jackson is known as the King of Pop.', 'His album Thriller is one of the best-selling of all time.'],
+      [FAKE, 'Between tours, Taylor Swift plays professional football.', 'She does fill football stadiums, but as a singer.'],
+      [FACT, 'Arijit Singh became famous by singing for Hindi films.', 'In 2026 he said he would stop singing for films, but not stop making music.'],
+      [FAKE, 'Lata Mangeshkar opened the batting for India in Test cricket.', 'She was one of India’s greatest singers. She did love watching cricket, though.'],
+      [FACT, 'Ed Sheeran sang the hit “Shape of You.”', 'It came out in 2017, and it’s one of the most-streamed songs of all time.'],
+      [FAKE, 'BTS is a boy band from Japan.', 'They’re from South Korea, where they started out in 2013.'],
+      [FAKE, 'Justin Bieber was born in Australia.', 'He’s from Canada. He was born in London, but the one in Ontario.'],
+      [FACT, 'Shakira sang the hit “Hips Don’t Lie.”', 'It came out in 2006, with Wyclef Jean on it too, and went to number one around the world.'],
+      [FAKE, 'Mozart played electric guitar in a rock band.', 'He died in 1791, about 140 years before the electric guitar was invented.'],
+      [FACT, 'Sid Sriram sings for films in Tamil, Telugu and other Indian languages.', 'He grew up in California, where his mother taught him Carnatic music.'],
+      [FACT, 'Yo Yo Honey Singh is known for Indian rap and pop.', 'He helped to make Punjabi and Hindi party rap huge in the 2010s.']
+    ],
+    'India': [
+      [FACT, 'New Delhi is the capital of India.', 'Before Delhi, it was Calcutta. The move was announced in 1911.'],
+      [FAKE, 'India has a nice round total of 30 states.', 'It has 28 states, plus 8 union territories.'],
+      [FACT, 'The Taj Mahal is in Agra.', 'It stands beside the Yamuna River, a few hours’ drive from Delhi.'],
+      [FAKE, 'Mahatma Gandhi wrote India’s national anthem.', 'It was Rabindranath Tagore. Bangladesh’s anthem is one of his songs too.'],
+      [FACT, 'India’s Constitution came into effect on January 26, 1950.', 'That’s why Republic Day is on January 26.'],
+      [FAKE, 'India’s national animal is the elephant, because bigger is better.', 'It’s the tiger. The elephant is the national heritage animal, though.'],
+      [FACT, 'Sardar Vallabhbhai Patel is known as the Iron Man of India.', 'He brought hundreds of princely states together into one country.'],
+      [FACT, 'Jawaharlal Nehru was India’s first prime minister.', 'He led the country from 1947 until he died in 1964.'],
+      [FAKE, 'India’s national bird is the flamingo.', 'It’s the peacock, which has a much better tail.'],
+      [FACT, 'India has beaches on both the Arabian Sea and the Bay of Bengal.', 'The first is in the west, for sunsets. The second is in the east, for sunrises.'],
+      [FAKE, 'Hockey is officially India’s national game.', 'The sports ministry says that no game has ever been given that title.'],
+      [FAKE, 'Bengaluru is called the Silicon Valley of India because of its giant beaches.', 'It’s because of its tech companies. The sea is hundreds of kilometers away.']
+    ],
+    'Technology': [
+      [FACT, 'The first iPhone came out in 2007.', 'Steve Jobs showed it in January, and people could buy it in June.'],
+      [FACT, 'RAM is a computer’s fast, short-term memory.', 'It holds what you’re working on, and forgets it all when the power goes off.'],
+      [FAKE, 'A terabyte is smaller than a gigabyte.', 'It’s about 1,000 times bigger.'],
+      [FACT, 'CPU stands for “central processing unit.”', 'It’s the chip that does most of a computer’s thinking.'],
+      [FAKE, 'To use Wi-Fi, you have to plug a cable into your phone.', 'Wi-Fi uses radio waves. The only cable you need is the charger.'],
+      [FACT, 'The @ in an email address separates your name from the site that handles your mail.', 'Ray Tomlinson picked it in 1971. It stands for “at,” as in: this person, at that computer.'],
+      [FAKE, 'Computer viruses melt your laptop with tiny hammers.', 'They’re programs. They steal, lock or wreck your files, and leave the metal alone.'],
+      [FAKE, 'Java and JavaScript are the same language, just like car and carpet.', 'They’re very different. JavaScript got its name partly because Java was so popular.'],
+      [FACT, 'The first video on YouTube was a short clip from a zoo.', 'It’s called “Me at the zoo.” It’s 19 seconds long and went up in 2005.'],
+      [FAKE, 'Instagram started out as a site for very long videos.', 'It began in 2010 with square photos and retro filters.'],
+      [FACT, 'Wikipedia is written by ordinary people, and you can edit it too.', 'Volunteers all over the world write it and fix each other’s mistakes.'],
+      [FAKE, 'Google built Facebook as a side project.', 'Mark Zuckerberg started it with his college roommates in 2004.'],
+      [FAKE, 'By law, every website’s address has to end in .com.', 'There are hundreds of other endings, such as .org, .edu and .in.'],
+      [FAKE, 'Snapchat was first called Instagram.', 'Its first name was Picaboo. Instagram was always a different app.'],
+      [FAKE, 'Mark Zuckerberg invented the internet in his college dorm.', 'That was Facebook. The internet goes back to the 1960s, before he was born.'],
+      [FAKE, 'When you delete an embarrassing post, every copy of it is gone forever.', 'Screenshots and saved copies can live on. The internet has a good memory.'],
+      [FACT, 'Alexander Graham Bell got the first US patent for the telephone.', 'That was in 1876. Others had the same idea, and they fought about it in court for years.'],
+      [FAKE, 'Thomas Edison invented the internet in between light bulbs.', 'He died in 1931, decades before computers could talk to each other.'],
+      [FAKE, 'The first photo ever was taken on a smartphone, with a beauty filter.', 'The oldest one we still have is from the 1820s. It was taken in France, on a metal plate.'],
+      [FAKE, 'The save icon is a tiny drawing of a toaster.', 'It’s a floppy disk. People used to save their files on those.'],
+      [FACT, 'Ctrl + Z can bring back something you deleted by accident.', 'It means “undo” in most programs. On a Mac, it’s Cmd + Z.'],
+      [FACT, 'Airplane mode stops your phone from looking for cell towers.', 'On most phones, you can still turn Wi-Fi and Bluetooth back on.'],
+      [FAKE, 'If you charge your phone overnight, the battery blows up by breakfast.', 'Phones stop by themselves when they’re full. Just don’t keep yours under your pillow.'],
+      [FAKE, 'Closing all your apps every five minutes doubles your battery life.', 'Phones put apps to sleep by themselves. Starting them all over again uses more power.'],
+      [FAKE, 'Incognito mode hides what you do online from your boss and your internet provider.', 'It only keeps things out of the history on your own device.']
+    ],
+    'Back to school': [
+      [FACT, 'A brick of gold weighs more than a brick of iron of the same size.', 'About two and a half times more. Movie bank robbers run off with it far too easily.'],
+      [FAKE, 'The calendar most of the world uses sneaks in a 13th month when nobody is looking.', 'It has 12. Ethiopia’s own calendar really does have 13, though.'],
+      [FAKE, 'A triangle can grow a fourth side if it eats its vegetables.', 'With four sides, it isn’t a triangle anymore. It’s a quadrilateral.'],
+      [FACT, 'At sea level, water throws a bubble party at 100 °C.', 'That’s when it boils. High up in the mountains, the party starts sooner.'],
+      [FAKE, 'Light is slower than sound, which is why you hear thunder before you see lightning.', 'It’s the other way around. Light is nearly a million times faster, so the flash comes first.'],
+      [FACT, 'The chemical symbol for oxygen is just the letter O.', 'It’s number 8 on the periodic table.'],
+      [FACT, 'A rainbow shows up when sunlight bends and bounces inside raindrops.', 'The drops split white sunlight into all its colors.'],
+      [FAKE, 'An octagon has six sides, just like a cell in a honeycomb.', 'An octagon has eight, like a stop sign. The shape with six is a hexagon.'],
+      [FACT, 'A leap year has 366 days instead of 365.', 'The extra day is February 29. It keeps the calendar in step with the seasons.'],
+      [FACT, 'Diamonds are made of the same element as the graphite in your pencil.', 'Both are carbon. The atoms are just stacked in a different way.'],
+      [FAKE, 'Dry ice is just tap water, frozen extra hard in a fancy freezer.', 'It’s frozen carbon dioxide. It turns straight into gas, without melting first.']
     ]
   };
 
@@ -176,7 +320,22 @@ const FACTS = (() => {
       [FAKE, 'Each part of your tongue can taste only one kind of flavor.', 'Every part can taste sweet, salty, sour and bitter. The famous tongue map is wrong.'],
       [FACT, 'A fluffy white cloud can weigh more than 50 elephants.', 'A typical one holds about 500 metric tons of water. That’s about 100 elephants.'],
       [FACT, 'To a scientist, a banana is a berry but a strawberry isn’t.', 'Grapes and tomatoes count as berries too.'],
-      [FACT, 'Saturn is less dense than water.', 'It would float, if you could find a big enough bath.']
+      [FACT, 'Saturn is less dense than water.', 'It would float, if you could find a big enough bath.'],
+      [FAKE, 'The human heart has five chambers.', 'It has four: two atria on top and two ventricles below. There’s no bonus room for snacks.'],
+      [FACT, 'The chemical symbol for silver is Ag, like the sound of stepping on a LEGO brick.', 'It’s short for argentum, the Latin word for silver.'],
+      [FACT, 'Not even light can get back out of a black hole.', 'Past a line called the event horizon, nothing is fast enough to escape.'],
+      [FAKE, 'Each cell in your body has just 10 pairs of chromosomes.', 'A normal human cell has 23 pairs. Some ferns have hundreds.'],
+      [FACT, 'Mars has two little moons.', 'They’re called Phobos and Deimos, after the Greek gods of fear and terror.'],
+      [FAKE, 'The Earth’s core is liquid all the way through.', 'The outer part is. The inner part is squeezed so hard that it stays solid.'],
+      [FAKE, 'Every metal on Earth sticks to a fridge magnet.', 'Gold, silver, copper and aluminum don’t. Iron and nickel do.'],
+      [FACT, 'Your brain uses about 20% of your energy, even while you’re just scrolling memes.', 'That’s when your body is resting. The brain is only about 2% of your weight.'],
+      [FAKE, 'Your hair and nails keep growing after you die.', 'The skin dries out and shrinks back, which only makes them look longer.'],
+      [FACT, 'If part of your liver is cut out, the rest can grow back to nearly full size.', 'That’s why a living person can give part of theirs to someone else.'],
+      [FAKE, 'Your stomach takes in nearly all the nutrients from your food.', 'The small intestine does most of that. The stomach mainly mashes things up.'],
+      [FACT, 'The longest bone in your body is in your thigh.', 'It’s the femur, and it’s one of the strongest too.'],
+      [FAKE, 'Nobody can live without an appendix.', 'People do fine once it’s taken out. It may help your gut a little, but you don’t need it.'],
+      [FACT, 'Insulin is made in the pancreas.', 'It helps to keep the sugar in your blood at the right level.'],
+      [FACT, 'The International Space Station is shared by many countries.', 'The US, Russia, Japan, Canada and a group of European countries run it together.']
     ],
     'Expert': [
       [FACT, 'There were sharks before there were trees.', 'Sharks go back more than 400 million years. The first trees came a bit later.'],
@@ -198,7 +357,28 @@ const FACTS = (() => {
       [FAKE, 'Elephants are the only animals with four knees.', 'They have two knees and two elbows, like other four-legged animals.'],
       [FAKE, 'The little moths flying around your closet chew holes in your sweaters.', 'Grown-up clothes moths don’t eat at all. It’s their hungry caterpillars that chew the holes.'],
       [FAKE, 'Every kind of shark has to keep swimming or it will die.', 'Some, like nurse sharks, spend most of the day resting on the sea floor.'],
-      [FAKE, 'Most cats with black, white and orange fur are male.', 'Nearly all of them are female. It’s in their genes.']
+      [FAKE, 'Most cats with black, white and orange fur are male.', 'Nearly all of them are female. It’s in their genes.'],
+      [FACT, 'Crows remember people’s faces and hold grudges.', 'In a study, they scolded people in a mask that had scared them years before. Other crows joined in.'],
+      [FAKE, 'Every spider has eight eyes.', 'Most do. Others have six, four or two, and some that live in caves have none.'],
+      [FACT, 'An ostrich’s eye is bigger than its brain.', 'Each eye is about 5 centimeters across, the biggest of any land animal.'],
+      [FACT, 'Some frogs freeze in winter, then thaw and hop away in spring.', 'Wood frogs fill their cells with sugar, which protects them like antifreeze.'],
+      [FACT, 'Bees dance to tell each other where the food is.', 'It’s called the waggle dance. It shows the others which way to go, and how far.'],
+      [FAKE, 'HTML is a full programming language, just like Python.', 'It’s a markup language. It says what’s on a page, but it can’t work anything out.'],
+      [FACT, 'The programming language Python was named after a comedy group, not a snake.', 'Its inventor was a fan of the British show Monty Python’s Flying Circus.'],
+      [FACT, 'Strictly speaking, Linux is just the core of an operating system.', 'That core is called a kernel. Linus Torvalds released it in 1991, and Android uses it too.'],
+      [FACT, 'The word “pixel” is short for “picture element.”', 'Pixels are the tiny dots that make up every picture on your screen.'],
+      [FAKE, 'The internet and the World Wide Web are the same thing.', 'The internet is the network. The Web is just the pages that run on it.'],
+      [FACT, 'Twitter changed its name to X in 2023.', 'Elon Musk swapped the blue bird for a logo that looks like a button to close the window.'],
+      [FAKE, 'A VPN makes you invisible online, like a hacker in a movie.', 'It hides your traffic from your internet provider. Sites still know you by logins and cookies.'],
+      [FAKE, 'Hashtags first took off on Facebook.', 'They started on Twitter, where Chris Messina came up with the idea in 2007.'],
+      [FACT, 'DNS is like the internet’s phone book: it turns website names into numbers.', 'It’s short for Domain Name System. The numbers are called IP addresses.'],
+      [FACT, 'Kannada is one of the languages listed in India’s Constitution.', 'There are 22 of them, in a part called the Eighth Schedule.'],
+      [FAKE, 'India’s Ministry of Finance issues all the rupee notes.', 'The Reserve Bank of India does. The ministry only issues the coins and the ₹1 note.'],
+      [FAKE, 'An indoor volleyball team has seven players on the court.', 'It’s six. On the beach, it’s two.'],
+      [FACT, 'Magnus Carlsen from Norway was world chess champion five times.', 'He held the title from 2013 to 2023, and then chose not to defend it.'],
+      [FAKE, 'Formula One cars run on plain diesel.', 'They have hybrid engines, part turbo V6 and part electric. None of them burns diesel.'],
+      [FACT, 'Switzerland has four national languages.', 'They’re German, French, Italian and Romansh. Few people speak the last one.'],
+      [FAKE, 'The Sony PlayStation was the first video game console for the home.', 'That was the Magnavox Odyssey, in 1972. The PlayStation came 22 years later.']
     ],
     'Critic': [
       [FAKE, 'Darth Vader says “Luke, I am your father.”', 'He says “No, I am your father.” Nearly everyone gets it wrong.'],
@@ -224,7 +404,12 @@ const FACTS = (() => {
       [FAKE, 'Shakespeare wrote his plays in Old English.', 'It’s Early Modern English. Real Old English looks like another language.'],
       [FAKE, 'The Wizard of Oz was the first film made in color.', 'There were color films more than 30 years before it.'],
       [FAKE, 'The Scream was painted by Vincent van Gogh.', 'That was Edvard Munch, from Norway. He made several versions of it.'],
-      [FAKE, 'The queen in Disney’s 1937 Snow White says “Mirror, mirror on the wall.”', 'She says “Magic mirror on the wall.”']
+      [FAKE, 'The queen in Disney’s 1937 Snow White says “Mirror, mirror on the wall.”', 'She says “Magic mirror on the wall.”'],
+      [FACT, 'A. R. Rahman won two Oscars for Slumdog Millionaire.', 'One was for the score, and the other for the song “Jai Ho.”'],
+      [FAKE, 'Historians all agree that French fries were invented in France.', 'Belgium says it was first, and the two countries still argue about it.'],
+      [FACT, 'To a scientist, a tomato is a fruit, even if it would ruin a fruit salad.', 'It grows from a flower and has seeds inside.'],
+      [FAKE, 'Carrots have been orange since day one.', 'The first ones that farmers grew were mostly purple and yellow.'],
+      [FACT, 'Brazil grows more coffee than any other country.', 'It has been number one for more than 150 years.']
     ],
     'Historian': [
       [FACT, 'Cleopatra lived closer in time to the Moon landing than to the building of the Great Pyramid.', 'The pyramid was about 2,500 years old when she was born. The Moon landing was about 2,000 years later.'],
@@ -243,7 +428,20 @@ const FACTS = (() => {
       [FAKE, 'The very first light bulb was made by Thomas Edison.', 'Others got there before him. His was one of the first that lasted long enough to sell.'],
       [FAKE, 'Every gladiator fight ended with someone dying.', 'Training a gladiator cost a lot, so most losers lived to fight again.'],
       [FACT, 'The first thing sold with today’s kind of barcode was chewing gum.', 'It was a pack of Wrigley’s, in Ohio, in 1974.'],
-      [FAKE, 'The Hundred Years’ War was over in less than 100 years.', 'It took 116 years, on and off.']
+      [FAKE, 'The Hundred Years’ War was over in less than 100 years.', 'It took 116 years, on and off.'],
+      [FAKE, 'February 29 comes every four years, with no exceptions.', 'Most years ending in 00 skip it. There was one in 2000, but not in 1900.'],
+      [FACT, 'Ada Lovelace is often called the first computer programmer.', 'In the 1840s, she wrote steps for a machine that was never finished.'],
+      [FACT, 'Tim Berners-Lee made the world’s first website.', 'He built it at CERN in Switzerland. It explained what the World Wide Web was.'],
+      [FACT, 'India’s space agency, ISRO, was founded in 1969.', 'It was on August 15, less than a month after people first landed on the Moon.'],
+      [FACT, 'India’s first satellite was called Aryabhata.', 'It was named after an ancient astronomer, and went up on a Soviet rocket in 1975.'],
+      [FACT, 'The Ajanta Caves, cut into rock, are in Maharashtra.', 'They were made for Buddhist monks, the first ones more than 2,000 years ago.'],
+      [FACT, 'The Sun Temple at Konark is in Odisha.', 'It was built in the 13th century, in the shape of a giant stone chariot.'],
+      [FAKE, 'Hampi was the capital of the Mughal Empire.', 'It was the capital of the Vijayanagara Empire. The ruins are in Karnataka.'],
+      [FAKE, 'The first modern Olympic Games were held in Paris.', 'They were in Athens, in 1896. Paris came next, in 1900.'],
+      [FAKE, 'The Eiffel Tower was built to be a radio tower.', 'It was the gate to a world’s fair in 1889, meant to stay for 20 years. Radio helped to save it.'],
+      [FACT, 'The microwave oven was invented after a snack melted in an engineer’s pocket.', 'Percy Spencer was working on radar in 1945. The next thing he tried was popcorn.'],
+      [FAKE, 'The International Space Station was the first thing people ever sent into space.', 'A German V-2 rocket got there in 1944. The first part of the station went up in 1998.'],
+      [FACT, 'Sputnik 1 was the first satellite that people put into orbit.', 'The Soviet Union launched it on October 4, 1957. It was about as big as a beach ball.']
     ],
     'Explorer': [
       [FACT, 'Counting its lands overseas, France has more time zones than Russia.', 'France has 12. Russia has 11, even though it’s so wide.'],
@@ -265,19 +463,23 @@ const FACTS = (() => {
       [FAKE, 'There’s land under the ice at the North Pole.', 'It’s just frozen sea. The South Pole is the one with land under it.'],
       [FAKE, 'Egypt has more pyramids than any other country.', 'Sudan has more. They’re just smaller and steeper.'],
       [FAKE, 'The Himalayas are the longest mountain range on land.', 'They’re the highest. The Andes are the longest, at about 7,000 km.'],
-      [FAKE, 'The capital of Nigeria is Lagos.', 'It used to be. Since 1991, it has been Abuja.']
+      [FAKE, 'The capital of Nigeria is Lagos.', 'It used to be. Since 1991, it has been Abuja.'],
+      [FACT, 'The Nile is one of the two longest rivers in the world.', 'It’s about 6,650 km long. Some say the Amazon is even longer.'],
+      [FACT, 'The smallest country in the world is Vatican City.', 'It covers less than half a square kilometer. Some malls have more floor space.'],
+      [FACT, 'The equator runs through Brazil.', 'It crosses the city of Macapá, where a stadium’s halfway line is said to be right on it.']
     ]
   };
 
   const list = (from,pts) => Object.entries(from).flatMap(([who,rows]) => rows.map(([a,t,why]) => ({t, a, why, who, pts})));
   const ALL = [...list(EASY,1), ...list(HARD,2)];
 
-  // One more statement, hard or easy and true or not as asked: one this device hasn't had if there is any, otherwise the one it had
-  // longest ago, and from a topic the game hasn't used much. seen: the texts it has had, oldest first.
+  // One more statement, hard or easy and true or not as asked, and from a topic the game hasn't used much. It's one this device hasn't had if
+  // there is any. After that it's one of the half it had longest ago: not simply the oldest, or old games would come back just as they were.
+  // seen: the texts it has had, oldest first.
   function pick(hard, a, used, seen){
-    return ALL.filter(x => (x.pts>1)===hard && x.a===a && !used.some(y=>y.t===x.t))
-      .map(x => ({x, had:seen.indexOf(x.t), same:used.filter(y=>y.who===x.who).length, luck:Math.random()}))
-      .sort((p,q) => p.had-q.had || p.same-q.same || p.luck-q.luck)[0].x;
+    const all = ALL.filter(x => (x.pts>1)===hard && x.a===a && !used.some(y=>y.t===x.t)), fresh = all.filter(x => !seen.includes(x.t));
+    const from = fresh.length ? fresh : all.sort((p,q) => seen.indexOf(p.t)-seen.indexOf(q.t)).slice(0,Math.ceil(all.length/2));
+    return from.map(x => ({x, same:used.filter(y=>y.who===x.who).length, luck:Math.random()})).sort((p,q) => p.same-q.same || p.luck-q.luck)[0].x;
   }
   // The statements for a game of n. Mixed games are about a third hard ones, spread out so that the last question is always hard.
   // Each is a fact or a fake by the toss of a coin, so that counting them gives nothing away. Only a very lopsided game is tossed again.
