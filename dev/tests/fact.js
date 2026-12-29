@@ -8,7 +8,7 @@ const texts = L => L.map(q => q.t);
 
 function checkStatements() {
   const { ALL, HARD, EASY } = FACTS;
-  U.assert(HARD.join() === 'Scientist,Expert,Critic,Historian,Explorer' && new Set(texts(ALL)).size === ALL.length && ALL.length > 200, 'over 200 different statements, and five characters for the hard ones');
+  U.assert(HARD.join() === 'Scientist,Expert,Critic,Historian,Explorer' && new Set(texts(ALL)).size === ALL.length && ALL.length > 400, 'over 400 different statements, and five characters for the hard ones');
   for (const q of ALL) U.assert(q.t.length <= 95 && q.why.length <= 105 && [q.t, q.why].every(x => /^\S.*[.!?]”?$/.test(x) && !/[—–'"]/.test(x)) && (q.a === 0 || q.a === 1), `"${q.t}" is too long, or its text looks wrong`);
   for (const who of [...EASY, ...HARD]) { const L = ALL.filter(q => q.who === who), f = L.filter(q => q.a).length; U.assert(who.length <= 20 && f >= 4 && L.length - f >= 4 && L.every(q => q.pts === (HARD.includes(who) ? 2 : 1)), `${who} needs at least 4 facts and 4 fakes`); }
 }
@@ -23,8 +23,10 @@ function checkPicking() {
     const x = FACTS.swap(g[n - 1], g); U.assert(!texts(g).includes(x.t) && x.pts === g[n - 1].pts, 'a swapped statement is a new one, and just as hard');
   }
   const seen = []; for (let k = 0; k < 10; k++) { const g = texts(FACTS.make(10, 'mix', seen)); U.assert(!g.some(t => seen.includes(t)), 'nothing comes back while there are new ones'); seen.push(...g); }
-  const g = FACTS.make(10, 'easy', texts(FACTS.ALL));
-  for (const a of [0, 1]) { const mine = texts(g.filter(q => q.a === a)), oldest = texts(FACTS.ALL.filter(q => q.pts === 1 && q.a === a)).slice(0, mine.length); U.assert(mine.every(t => oldest.includes(t)), 'after that, the ones from longest ago come first'); }
+  // Once this device has had them all, the ones from longest ago come back, but not the same games again
+  const all = texts(FACTS.ALL), again = Array.from({ length: 20 }, () => FACTS.make(10, 'easy', all)), kinds = [0, 1].map(a => texts(FACTS.ALL.filter(q => q.pts === 1 && q.a === a)));
+  for (const q of again.flat()) U.assert(kinds[q.a].indexOf(q.t) < kinds[q.a].length / 2 + 10, 'after that, one from longer ago comes back');
+  U.assert(new Set(texts(again.flat())).size > 60, 'and never just the same games as before');
 }
 
 module.exports = {
@@ -108,6 +110,9 @@ module.exports = {
     const got = await laptop.evaluate(() => window.got), early = got.filter(x => x.ph !== 'done');
     U.assert(early.length > 5 && got.length > early.length && early.every(x => (x.ph !== 'ready' || !('t' in x)) && !('why' in x) && !('a' in x) && !('win' in x) && x.ans.every(y => Object.keys(y).join() === 'i')), 'no claim before its question starts, and no answer, reason or who is right before it is over');
     for (const p of [host, phone, laptop]) U.assert(await narrow(p), 'no sideways scroll at the end');
+    // The next game may be started on anyone's device, so each of them must know what was asked in this one: five statements, and the one that was swapped
+    const [h, a, r] = await Promise.all([host, phone, laptop].map(p => p.evaluate(() => JSON.parse(localStorage.getItem('who-what-fact-seen') || '[]'))));
+    U.assert(h.length === 6 && a.join() === h.join() && r.join() === h.join() && await phone.evaluate(had => FACTS.make(15, 'mix', JSON.parse(localStorage.getItem('who-what-fact-seen'))).every(q => !had.includes(q.t)), h), 'players’ own devices remember the statements too, so a game that one of them starts next has others');
     const left = await host.evaluate(() => {                              // as if this device had already had all the simple ones but these eight
       const had = JSON.parse(localStorage.getItem('who-what-fact-seen')), easy = FACTS.ALL.filter(q => q.pts === 1 && !had.includes(q.t)), left = [...easy.filter(q => q.a).slice(0, 4), ...easy.filter(q => !q.a).slice(0, 4)].map(q => q.t);
       localStorage.setItem('who-what-fact-seen', JSON.stringify([...had, ...easy.map(q => q.t).filter(t => !left.includes(t))])); return had.length === 6 ? left : [];
@@ -130,15 +135,23 @@ module.exports = {
     // Anyone with the room code can send made-up game state on a public relay. A player's page must show it as text, if at all
     const raw = await laptop.evaluate(() => {
       const x = '"><u>x</u>', st = readState({ t: 'state', g: 'fact', ts: Date.now(), v: 'play', set: {}, players: [{ n: x, c: x, s: x, d: x }, { n: x }], q: { ph: 'done', k: x, t: x, who: x, why: x, pts: x, a: 1, ans: [{ i: 0, ok: 1, ms: x }] } }), d = document.createElement('div');
+      G.saw(st.q); if (localStorage.getItem('who-what-fact-seen').includes(x)) return ['kept'];
       d.innerHTML = G.tag(st) + G.open(st) + G.done(st); return [d.querySelectorAll('u').length, d.querySelector('.claim').textContent === x];
     });
-    U.assert(raw.join() === '0,true', 'text from the network is shown as text');
+    U.assert(raw.join() === '0,true', 'text from the network is shown as text, and not remembered');
 
     // A full room on a small laptop, with the longest statement there is
     await host.setViewportSize({ width: 1366, height: 625 }); await host.evaluate(() => { openQ = nextQ = () => {}; for (let i = S.players.length; i < 12; i++) addPlayer('Commander Waffle ' + i, { dev: 'full' + i }); });
     for (const [ph, sel] of [['open', '.claim, .pad button, .ctrl .btn'], ['done', '.verd, .burst, .why, #nxt, .ctrl .btn']]) {
       await host.evaluate(ph => { const len = q => (q.t + q.why).length, g = S.g; g.qs[g.i] = [...FACTS.ALL].sort((x, y) => len(y) - len(x))[0]; Object.assign(g, { ph, n: g.n + 1, at: Date.now(), ans: ph === 'open' ? [] : S.players.map((p, i) => ({ pid: p.pid, ms: 2000, ok: i % 2 === 0 })) }); render(); }, ph);
       U.assert(await U.until(async () => await U.hidden(host, sel) === 0, 20, 100), `with twelve players, the game screen on a small laptop still shows all of ${sel}`);
+    }
+    for (const [width, height] of [[1366, 625], [1280, 720], [768, 1024]]) {
+      await host.setViewportSize({ width, height }); const under = await host.evaluate(() => [...FACTS.EASY, ...FACTS.HARD].filter(who => {
+        const g = S.g, box = x => document.querySelector(x).getBoundingClientRect(); g.qs[g.i] = FACTS.ALL.find(q => q.who === who); g.n++; render();
+        const a = box('.tell .tf b'), b = box('.tell .claim'); return a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
+      }));
+      U.assert(!under.length, `at ${width}x${height}, the name of who is talking must not be under the speech bubble: ${under.join()}`);
     }
     U.noErrors(errs);
   }

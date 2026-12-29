@@ -33,6 +33,7 @@
 //   pad(a), key(key), press(d)     the answer buttons (data-d), which key stands for which button, and what pressing one does
 //   stat(p)              the small print beside each player in the final scores
 //   under                true: the answer buttons go under the question, not beside it
+//   saw(q)               a question has just come up on this screen, the game's or a player's. q is what show() tells about it
 //   aloud(st, me)        what a screen reader says when a question opens, a clue comes or a question ends. Goes with an empty <p id="aloud" class="hush" role="status"> on the page
 
 /* ---------- the rules in numbers ---------- */
@@ -298,7 +299,7 @@ function newKey(st,at){                   // a question just appeared on this sc
   if (IN.k===q.k){ if (at-q.el<IN.t0-1000) IN.t0=at-q.el; return; }                    // joined on an old copy of the state, and now the real one is here
   let t0=PHONE && q.el<LAG_MS ? at : at-q.el;
   try { const id=G.save+'-t0', o=JSON.parse(sessionStorage.getItem(id)||'null'); if (o && o.k===q.k) t0=Math.min(t0,o.t0); sessionStorage.setItem(id,JSON.stringify({k:q.k,t0})); } catch(e){}   // a reload doesn't restart it
-  Object.assign(IN,{k:q.k, v:'', a:null, sent:0, t0});
+  Object.assign(IN,{k:q.k, v:'', a:null, sent:0, t0}); if (G.saw) G.saw(q);
 }
 const myAns = () => V && V.st.q && V.st.q.ans.find(x=>x.i===V.me);
 const timeFor = st => st.q.ph==='buzz' ? answerMs() : span(st.set);
