@@ -143,12 +143,12 @@ const CRICKETERS = (() => {
   // One more player, of a kind the game hasn't used much. It's one this device hasn't had if there is any. After that it's one of the half
   // it had longest ago: not simply the oldest, or old games would come back just as they were.
   // seen: the names it has had, oldest first. a is the place of the right answer in opts, by the toss of a die.
-  // has: the names of those who have a photo. photo: this one is asked with his photo (p:1), so it has to be one of them. Someone who has a
-  // photo isn't asked in words while there are new ones without, so that the photos last.
+  // has: the names of those who have a photo. photo: this one is asked with his photo (p:1), so it has to be one of them. In words, those
+  // without a photo come first, so that the photos last. Where only a few have none, they are spread out, or every first game would ask for the same few.
   function pick(used, level, seen, has=[], photo=false){
     const left = ALL.filter(x=>!used.some(q=>q.c===x.name)), own = x=>has.includes(x.name), news = L=>L.filter(x=>!seen.includes(x.name));
     photo = photo && left.some(own);
-    const plain = left.filter(x=>!own(x)), all = photo ? left.filter(own) : news(plain).length ? plain : left, fresh = news(all);
+    const plain = left.filter(x=>!own(x)), few = news(plain).length, all = photo ? left.filter(own) : few && Math.random() < few/(news(left).length-few) ? plain : left, fresh = news(all);
     const from = fresh.length ? fresh : all.sort((p,q)=>seen.indexOf(p.name)-seen.indexOf(q.name)).slice(0,Math.ceil(all.length/2));
     const c = from.map(x=>({x, same:used.filter(q=>find(q.c).role===x.role).length/ALL.filter(y=>y.role===x.role).length, luck:Math.random()})).sort((p,q)=>p.same-q.same || p.luck-q.luck)[0].x;
     const opts=wrong(c,level), a=Math.floor(Math.random()*4); opts.splice(a,0,c.name);

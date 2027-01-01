@@ -67,16 +67,20 @@ async function checkPicking() {
   // Once this device has had them all, the ones from longest ago come back, but not the same games again
   const again = Array.from({ length: 20 }, () => make(10, 'easy', names).map(q => q.c));
   U.assert(again.flat().every(c => names.indexOf(c) < names.length / 2 + 10) && new Set(again.map(g => g.slice().sort().join())).size > 10, 'after that, some from longer ago come back, and never just the same games as before');
-  // With photos: only who has one is shown. A game of both takes turns, and asks in words for those without a photo, so that the others are left for a photo
-  const has = Object.keys(PHOTOS), starts = [0, 0];
+  // With photos: only who has one is shown. A game of both takes turns, and asks in words for those without a photo, so that the others are left for a photo.
+  // When only a few have none, they come now and then, and not all of them in every first game
+  const has = Object.keys(PHOTOS), starts = [0, 0], some = ALL.slice(0, 30).map(c => c.name), most = ALL.slice(4).map(c => c.name); let few = 0;
   for (let k = 0; k < 60; k++) {
     if (k % 5 === 0) await breath();
     const shown = make(15, 'easy', [], 'photos', has), both = make(10, 'tricky', [], 'both', has), first = both[0].p ? 0 : 1; starts[first]++;
     U.assert(shown.every(q => q.p === 1 && has.includes(q.c)) && new Set(shown.map(q => q.c)).size === 15, 'a game of photos only has cricketers with a photo, and nobody twice');
-    U.assert(both.every((q, i) => !!q.p === (i % 2 === first) && has.includes(q.c) === !!q.p) && new Set(both.map(q => q.c)).size === 10, 'a game of both takes turns: ' + both.map(q => q.p ? 'photo' : 'words'));
+    U.assert(both.every((q, i) => !!q.p === (i % 2 === first) && (!q.p || has.includes(q.c))) && new Set(both.map(q => q.c)).size === 10, 'a game of both takes turns: ' + both.map(q => q.p ? 'photo' : 'words'));
+    U.assert(make(10, 'easy', [], 'both', some).every(q => some.includes(q.c) === !!q.p), 'where many have no photo, only those are asked in words');
+    few += make(10, 'easy', [], 'both', most).filter(q => !most.includes(q.c)).length;
     U.assert(make(15, 'easy', [], 'clues', has).every(q => !('p' in q)) && make(5, 'easy').every(q => !('p' in q)), 'a game of clues has no photos');
     U.assert(swap(shown, 'easy', [], has, true).p === 1 && !('p' in swap(both, 'easy', [], has, false)), 'after a pause, a photo is replaced by a photo');
   }
+  U.assert(few > 5 && few < 90, `where only four have no photo, they come now and then: ${few} times in 60 games`);
   U.assert(starts.every(n => n > 12), 'a game of both starts with a photo about half the time: ' + starts);
   U.assert(make(10, 'easy', has.slice(8), 'photos', has).slice(0, 8).every(q => has.slice(0, 8).includes(q.c)), 'photos this device hasn’t had come first');
   U.assert(make(5, 'easy', [], 'photos', ['Nobody']).every(q => !q.p) && make(5, 'easy', [], 'both', []).every(q => !q.p), 'without photos, every round is in words');
