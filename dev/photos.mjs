@@ -1,10 +1,11 @@
-// npm run photos: gets the photos for Who Da Contri? from Wikimedia Commons, as listed in site/contri/questions.js. Run it after a change to
-// that list. Only what is new or has another cut is fetched. It makes, and removes what is no longer used:
+// npm run photos: gets the photos for Who Da Contri? and IPL HAWA, as listed in site/contri/questions.js and dev/faces.js. Run it after a change
+// to one of those lists. Only what is new or has another cut is fetched. For Who Da Contri? it makes, and removes what is no longer used:
 //   site/contri/img/       the photos, cut and made small. Their names say nothing about what is on them
 //   site/contri/photos.js  which photo belongs to which country, and the colored squares that are shown while a picture is still hidden
 //   site/contri/credits.html  who took each photo, its license and where it's from, which the licenses ask for
 //   dev/photos.json        the same as data, for this script and the tests
 // A photo must be in the public domain or have a CC0, CC BY or CC BY-SA license. With any other, the script stops.
+// For IPL HAWA it makes the same, in site/hawa/ and dev/faces.json: three parts of one photo of each cricketer. See the end of this file.
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,7 +33,7 @@ async function get(url) {                       // Commons asks to come back lat
 const plain = html => String(html || '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]*>/g, ' ').replace(/&#0?39;/g, '’').replace(/&quot;/g, '"').replace(/&nbsp;|&#160;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-async function about(files) {                   // size, address, photographer and license
+async function about(files, also) {             // size, address, photographer and license. also: one more license that is fine
   const out = {};
   for (let i = 0; i < files.length; i += 40) {
     const q = new URLSearchParams({ action: 'query', format: 'json', prop: 'imageinfo', iiprop: 'url|size|extmetadata', iiurlwidth: '1920', iiextmetadatafilter: 'LicenseShortName|LicenseUrl|Artist|Attribution', titles: files.slice(i, i + 40).map(f => 'File:' + f).join('|') });
@@ -40,8 +41,8 @@ async function about(files) {                   // size, address, photographer a
     for (const p of Object.values(query.pages)) {
       const f = (was[p.title] || p.title).slice(5), x = p.imageinfo?.[0]; if (!x) throw new Error('Not on Wikimedia Commons: ' + f);
       const m = k => plain(x.extmetadata[k]?.value), lic = m('LicenseShortName');
-      if (!FREE.test(lic)) throw new Error(`${f} has the license “${lic}”, which isn't one of the allowed ones`);
-      out[f] = { by: (m('Attribution') || m('Artist') || 'Unknown').slice(0, 120), lic, licUrl: /^https?:\/\/creativecommons\.org\//.test(m('LicenseUrl')) ? m('LicenseUrl').replace(/^http:/, 'https:') : '', page: x.descriptionurl, url: x.width > 1920 ? x.thumburl : x.url };
+      if (!FREE.test(lic) && !(also && also.test(lic))) throw new Error(`${f} has the license “${lic}”, which isn't one of the allowed ones`);
+      out[f] = { by: (m('Attribution') || m('Artist') || 'Unknown').slice(0, 120), lic, licUrl: /^https?:\/\/(creativecommons\.org|(www\.)?data\.gov\.in)\//.test(m('LicenseUrl')) ? m('LicenseUrl').replace(/^http:/, 'https:') : '', page: x.descriptionurl, url: x.width > 1920 ? x.thumburl : x.url };
     }
   }
   return out;
@@ -125,3 +126,90 @@ ${COUNTRIES.ALL.map(c => `<section class="panel"><h2>${esc(c.name)}</h2><ul>${[0
 `);
 const kb = fs.readdirSync(IMG).reduce((s, f) => s + fs.statSync(path.join(IMG, f)).size, 0) / 1024;
 console.log(`${n} new. ${Object.keys(photos).length} photos, ${(kb / 1024).toFixed(1)} MB in all.`);
+
+/* ---------- IPL HAWA: one photo of each cricketer, cut three times ----------
+   dev/faces.js says where each photo is from and where to cut it. This makes site/hawa/img, photos.js and credits.html, and dev/faces.json.
+   A photo from Wikimedia Commons needs one of the licenses above, or GODL-India, the Indian government's open license for what its offices
+   publish. A photo from anywhere else belongs to someone, who has to say yes. `npm run photos -- cleared` leaves out the ones without a yes. */
+const FACES = createRequire(import.meta.url)(at('dev/faces.js')), CRICKETERS = createRequire(import.meta.url)(at('site/hawa/questions.js'));
+const HIMG = at('site/hawa/img'), HRECORD = at('dev/faces.json'), CLEARED = process.argv.includes('cleared');
+const PARTS = [{ w: 720, ar: 3 }, { w: 720, ar: 3 }, { w: 640, ar: .8 }];      // his eyes, his lips and his face, in the order they are shown. site/hawa/index.html counts on 3:1 and 4:5
+async function part(file, [x, y, w], { w: most, ar }, id) {        // x, y: the middle of the cut, w: its width, all in percent of the photo. Never made larger than it is
+  const img = sharp(await sharp(file, { failOn: 'error' }).rotate().flatten({ background: '#fff' }).toColourspace('srgb').toBuffer()), m = await img.metadata();
+  const cw = Math.min(m.width * w / 100, m.width, m.height * ar), ch = cw / ar, mid = (at, size, all) => Math.round(Math.min(all - size, Math.max(0, all * at / 100 - size / 2))), out = Math.min(most, Math.floor(cw));
+  await img.extract({ left: mid(x, cw, m.width), top: mid(y, ch, m.height), width: Math.floor(cw), height: Math.floor(ch) }).resize(out, Math.round(out / ar), { fit: 'fill' }).webp({ quality: 80, effort: 6 }).toFile(path.join(HIMG, id + '.webp'));
+  return out;
+}
+const was = fs.existsSync(HRECORD) ? JSON.parse(fs.readFileSync(HRECORD)) : {}, faces = {};
+for (const [name, from, ...cuts] of FACES) {
+  if (!CRICKETERS.find(name)) throw new Error(`${name} is in dev/faces.js, but not in site/hawa/questions.js`);
+  const src = typeof from === 'string' ? { file: from.replace(/_/g, ' ') } : { url: from.url, page: from.page, by: from.by, ok: !!from.ok };
+  if (cuts.length !== 3 || (!src.file && !(/^https:\/\//.test(src.url) && /^https:\/\//.test(src.page) && src.by))) throw new Error(`${name}: a line in dev/faces.js needs a photo and three cuts`);
+  if (CLEARED && !src.file && !src.ok) continue;
+  cuts.forEach((cut, k) => {
+    const id = createHash('sha1').update([src.file || src.url, cut, k].join()).digest('hex').slice(0, 10);
+    if (faces[id] || Object.values(faces).some(p => p.name === name && p.part === k)) throw new Error('Twice in dev/faces.js: ' + name);
+    faces[id] = { name, part: k, ...src, cut };
+  });
+}
+fs.mkdirSync(HIMG, { recursive: true });
+const done = id => was[id]?.w && fs.existsSync(path.join(HIMG, id + '.webp')), left = Object.keys(faces).filter(id => !done(id));
+const commons = await about([...new Set(left.map(id => faces[id].file).filter(Boolean))], /^godl-india$/i);
+let made = 0; const late = [];
+const names = [...new Set(left.map(id => faces[id].name))];
+const more = async () => {                      // one cricketer at a time, so that his photo is fetched once for its three parts
+  for (let name; (name = names.shift());) for (const id of left.filter(id => faces[id].name === name)) {
+    const p = faces[id], { url, ...from } = p.file ? commons[p.file] : { url: p.url };
+    try { Object.assign(p, from, { w: await part(await original(p.file || p.url, url), p.cut, PARTS[p.part], id) }); made++; }
+    catch (e) { late.push(`${p.name}. ${e.message}`); break; }
+  }
+};
+await Promise.all([more(), more()]);
+for (const [id, p] of Object.entries(faces)) if (!p.w && done(id)) { const { by, lic, licUrl, page, w } = was[id]; Object.assign(p, p.file ? { by, lic, licUrl, page, w } : { w }); }
+fs.writeFileSync(HRECORD, JSON.stringify(Object.fromEntries(Object.entries(faces).filter(([, p]) => p.w)), null, 1) + '\n');
+if (late.length) { console.log(`\nNot there yet:\n  ${[...new Set(late)].join('\n  ')}\nThe others are saved. Run npm run photos again later for the rest.`); process.exit(1); }
+for (const f of fs.readdirSync(HIMG)) if (f.endsWith('.webp') && !faces[f.slice(0, -5)]) fs.unlinkSync(path.join(HIMG, f));
+
+const shown = CRICKETERS.ALL.filter(c => Object.values(faces).some(p => p.name === c.name)), parts = c => [0, 1, 2].map(k => Object.entries(faces).find(([, p]) => p.name === c.name && p.part === k)), one = c => parts(c)[2][1];
+fs.writeFileSync(at('site/hawa/photos.js'), `// Made by npm run photos from dev/faces.js, so don't edit it. For each cricketer who has a photo: its three parts in img/ (his eyes, his lips and
+// his face), the page the photo is from, whose it is, and its license.
+const PHOTOS = {
+${shown.map(c => `  ${JSON.stringify(c.name)}: [[${parts(c).map(([id]) => `'${id}'`).join(',')}], ${JSON.stringify(one(c).page)}, ${JSON.stringify(one(c).by)}, ${JSON.stringify(one(c).lic || '')}]`).join(',\n')}
+};
+if (typeof module!=='undefined') module.exports=PHOTOS;
+`);
+const others = shown.some(c => !one(c).file);
+fs.writeFileSync(at('site/hawa/credits.html'), `<!DOCTYPE html>
+<!-- Made by npm run photos, so don't edit it -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo credits · IPL HAWA · Who What</title>
+<meta name="description" content="Where the photos in IPL HAWA are from, who took them, and their licenses.">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../shared.css">
+<style>
+:root{--own:#c2410c;--dots:#d95a22}
+body{display:block;height:auto;overflow:auto}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 48px}
+h1{color:#fff;text-shadow:3px 3px 0 #000;font-size:clamp(36px,6vw,60px)}
+.panel{margin-top:20px}
+ul{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px}
+li{overflow-wrap:anywhere;line-height:1.4}
+li b{display:block}
+a{color:#0b5c9e}
+</style>
+</head>
+<body>
+<main>
+<h1>Photo credits</h1>
+<section class="panel"><p style="margin:0">The photos in IPL HAWA were cut and made smaller for the game, and nothing else on them was changed. ${others ? 'Most are' : 'They are'} from Wikimedia Commons, under the license named beside each one, and our versions have the same license.${others ? ' The others belong to the owners named beside them.' : ''} The players on them have nothing to do with this game.</p>
+<p class="note">This list gives the answers away.</p></section>
+<section class="panel"><ul>${shown.map(c => { const p = one(c); return `<li><b>${esc(c.name)}</b><a href="${esc(p.page)}" rel="noopener">${esc(p.file || new URL(p.page).hostname)}</a> ${p.file ? `by ${esc(p.by)}, ${p.licUrl ? `<a href="${esc(p.licUrl)}" rel="noopener license">${esc(p.lic)}</a>` : esc(p.lic)}` : `© ${esc(p.by)}${p.ok ? ', used with permission' : ''}`}</li>`; }).join('')}</ul></section>
+</main>
+</body>
+</html>
+`);
+const hkb = fs.readdirSync(HIMG).reduce((s, f) => s + fs.statSync(path.join(HIMG, f)).size, 0) / 1024, ask = shown.filter(c => !one(c).file && !one(c).ok).map(c => c.name);
+console.log(`IPL HAWA: ${made} new. ${shown.length} cricketers have a photo, ${(hkb / 1024).toFixed(1)} MB in all.${ask.length ? ` Still without a yes from the owner: ${ask.join(', ')}.` : ''}`);

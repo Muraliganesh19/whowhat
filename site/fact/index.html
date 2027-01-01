@@ -295,13 +295,6 @@ function answer(st){
     +(group && (PHONE || own())?votes(st):'');            // around one screen, the players' cards show who was right
 }
 
-/* ---------- which statements this device has already had, oldest first ----------
-   Every device notes what comes up on its screen, a player's phone too, because the next game may be started on that one. What a player's
-   page gets comes from the network, so it only keeps statements that exist. */
-const SEEN='who-what-fact-seen';
-const seen=()=>{ try { const a=JSON.parse(localStorage.getItem(SEEN)); return Array.isArray(a)?a:[]; } catch(e){ return []; } };
-function saw(q){ if (FACTS.ALL.some(x=>x.t===q.t)) try { localStorage.setItem(SEEN,JSON.stringify([...seen().filter(t=>t!==q.t),q.t])); } catch(e){} }
-
 function demoSlides(){
   const pic=(who,mood)=>face(whoIs(who),mood), plate=(who,k)=>`<div style="--who:${whoIs(who).col};--w:${(k*.35).toFixed(2)}s">${pic(who)}<b>${who}</b></div>`;
   const row=(c,n,t,p,k)=>`<div class="fl ${p?'ok':'no'}" style="--tc:${c};--w:${(k*.5).toFixed(1)}s"><i></i><span>${n}</span><b${t==='Fact'?' class="y"':''}>${t}</b><em>${p?'+1':'0'}</em></div>`;
@@ -334,7 +327,7 @@ quickGame({
   tip:'Everyone plays for themselves. Every right answer scores.',
   note:set=>NOTES[set.level],
   race:false, showMs:8000, under:true,
-  make:set=>FACTS.make(set.n,set.level,seen()), swap:(q,qs)=>FACTS.swap(q,qs,seen()), saw,
+  make:(set,seen)=>FACTS.make(set.n,set.level,seen), swap:(q,qs,set,seen)=>FACTS.swap(q,qs,seen), mark:q=>FACTS.ALL.some(x=>x.t===q.t) && q.t,
   show:q=>({t:q.t, who:q.who, pts:q.pts}), reveal:q=>({why:q.why}),
   read:(q,N,T)=>({t:T(q.t,160), who:T(q.who,20), pts:N(q.pts,1,9), why:T(q.why,200)}),
   tag:st=>st.q.ph==='ready' ? `<span class="tag">${LEVELS[st.set.level]}</span>` : st.q.pts>1 ? `<span class="tag pro">★ ${points(st.q)}</span>` : `<span class="tag">${points(st.q)}</span>`,

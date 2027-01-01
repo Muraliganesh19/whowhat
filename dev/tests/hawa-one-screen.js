@@ -1,13 +1,14 @@
 // IPL HAWA on one screen: the clues come by themselves, the first to buzz picks a name, and the app keeps the scores.
 const U = require('./util');
 const CRICKETERS = require('../../site/hawa/questions');
+const PHOTOS = require('../../site/hawa/photos');
 const state = p => p.evaluate(() => JSON.parse(localStorage.getItem('who-what-hawa-v1')));
 
 // Six players in one window, without scrolling: the clues, the names and everyone's buzzer, before and after a buzz. Nothing moves meanwhile.
 async function fits(browser, ctx, width, height, touch) {
   const errs = [], say = m => `${width}x${height}: ${m}`, p = await U.newPage(browser, { viewport: { width, height }, hasTouch: touch, isMobile: touch }, errs, say('page'));
   await p.goto(U.hawaUrl(ctx)); await p.click('[data-a=mode][data-m=local]'); for (let k = 0; k < 4; k++) await p.click('[data-a=addp]');
-  await p.fill('#ln3', 'Venkatanarasimhan'); await p.click('[data-a=set][data-k=secs][data-v="15"]'); await p.click('[data-a=start]');
+  await p.fill('#ln3', 'Venkatanarasimhan'); await p.click('[data-a=set][data-k=kind][data-v=clues]'); await p.click('[data-a=set][data-k=secs][data-v="15"]'); await p.click('[data-a=start]');
   U.assert(await U.until(async () => { const g = (await state(p)).g; return g && g.ph === 'open'; }, 60, 100), say('the first round opens')); await U.sleep(600);
   await p.evaluate(() => { const g = S.g, q = g.qs[g.i], long = CRICKETERS.ALL.map(x => x.name).filter(n => n !== q.c).sort((x, y) => y.length - x.length); q.opts = [...long.slice(0, 3), q.c]; q.a = 3; render(); });       // the longest names there are
   // where everything is, without the little lift that the card of whoever buzzed gets
@@ -29,11 +30,40 @@ async function fits(browser, ctx, width, height, touch) {
   U.assert(!cut.length, say(`${cut.length} clues don't fit, like ${cut[0]}`));
   U.noErrors(errs); await p.context().close();
 }
+// The same six players with photos: his eyes, his lips and then his face are in sight and large enough to see, with the i button on the answer.
+// Nothing else moves when a part comes. In the widest window, every photo there is.
+async function photos(browser, ctx, width, height, touch) {
+  const errs = [], say = m => `${width}x${height}, photos: ${m}`, p = await U.newPage(browser, { viewport: { width, height }, hasTouch: touch, isMobile: touch }, errs, say('page'));
+  await p.goto(U.hawaUrl(ctx)); await p.click('[data-a=mode][data-m=local]'); for (let k = 0; k < 4; k++) await p.click('[data-a=addp]');
+  await p.click('[data-a=set][data-k=kind][data-v=photos]'); await p.click('[data-a=set][data-k=secs][data-v="15"]'); await p.click('[data-a=start]');
+  U.assert(await U.until(async () => { const g = (await state(p)).g; return g && g.ph === 'open'; }, 60, 100), say('the first round opens')); await U.sleep(600);
+  const place = () => p.evaluate(() => [...document.querySelectorAll('.shot, .pad>*, .ply')].map(e => Math.round(e.getBoundingClientRect().top - new DOMMatrix(getComputedStyle(e).transform).m42)).join());
+  const all = async (why, sels) => { for (const x of sels) U.assert(await U.hidden(p, x) === 0, say(`${why}, ${x} is in sight`)); };
+  // how large a picture is drawn, which is smaller than its box when the box has another shape
+  const drawn = sel => p.evaluate(sel => [...document.querySelectorAll(sel)].map(i => { const r = i.getBoundingClientRect(), k = Math.min(r.width / i.naturalWidth, r.height / i.naturalHeight); return i.complete && i.naturalWidth ? Math.round(i.naturalWidth * k) : 0; }), sel);
+  const wide = 100, next = async n => { await p.click('[data-a=skip]'); U.assert(await U.until(async () => (await state(p)).g.clue === n, 20, 100), say('the next part')); await p.waitForFunction(() => [...document.querySelectorAll('.clues.ph img')].every(i => i.complete)); await U.sleep(600); };
+  await p.waitForFunction(() => [...document.querySelectorAll('.clues.ph img')].every(i => i.complete));
+  await all('with his eyes', ['.clue', '.band img', '.pad>*', '.ply', '.clk']); const was = await place(); let w = await drawn('.band img'); U.assert(w.length === 1 && w[0] >= wide, say(`his eyes are ${w} pixels wide`));
+  await next(1); await all('with his lips', ['.clue', '.band img', '.pad>*', '.ply']); w = await drawn('.band img'); U.assert(w.length === 2 && w.every(x => x >= wide) && await place() === was, say(`his eyes and lips are ${w} pixels wide, and nothing moves: ${was}, now ${await place()}`));
+  await next(2); await all('with his face', ['.whole', '.pad>*', '.ply']); w = await drawn('.whole img'); U.assert(w.length === 1 && w[0] >= 64 && await place() === was && await p.locator('.src').count() === 0, say(`his face is ${w} pixels wide, and nothing moves: ${was}, now ${await place()}`));
+  await p.click('[data-a=skip]'); await p.waitForSelector('.ans'); await U.sleep(200); await all('with the answer', ['.ans', '.whole', '.whole .src', '.ply', '#nxt']);
+  U.assert(await p.evaluate(() => { const x = document.querySelector('#stage'); return x.scrollWidth <= x.clientWidth; }), say('no sideways scroll'));
+  if (width > 1000) {
+    const bad = await p.evaluate(async names => { openQ = nextQ = clueUp = () => {}; const out = [], loaded = () => Promise.all([...document.querySelectorAll('.clues.ph img')].map(i => i.decode().catch(() => {})));
+      for (const n of names) for (const [ph, clue, want] of [['open', 1, 2], ['open', 2, 1], ['done', 2, 1]]) { const g = S.g, q = g.qs[g.i]; q.c = n; q.opts[q.a] = n; q.p = 1; g.ph = ph; g.clue = clue; render(); await loaded();
+        const im = [...document.querySelectorAll('.clues.ph img')], a = document.querySelector('.whole .src');
+        if (im.length !== want || im.some(i => !i.naturalWidth) || (ph === 'done') !== !!a || (a && a.href !== PHOTOS[n][1])) out.push(`${n}, ${ph} ${clue}`); }
+      return out; }, Object.keys(PHOTOS));
+    U.assert(!bad.length, say(`${bad.length} photos don't show, like ${bad[0]}`));
+  }
+  U.noErrors(errs); await p.context().close();
+}
 
 module.exports = {
-  name: 'IPL HAWA on one screen: buzzing with keys and taps, right, wrong and too slow, the clues wait for a buzz, a pause, playing alone, and six players and every cricketer in a small window',
+  name: 'IPL HAWA on one screen: buzzing with keys and taps, right, wrong and too slow, the clues wait for a buzz, a pause, playing alone, and six players, every cricketer and every photo in a small window',
   async run(browser, ctx) {
     await Promise.all([this.game(browser, ctx), fits(browser, ctx, 1366, 625, false), fits(browser, ctx, 390, 664, true), fits(browser, ctx, 360, 640, true), fits(browser, ctx, 844, 390, true)]);
+    await Promise.all([photos(browser, ctx, 1366, 625, false), photos(browser, ctx, 390, 664, true), photos(browser, ctx, 360, 640, true), photos(browser, ctx, 844, 390, true)]);
   },
   async game(browser, ctx) {
     const errs = [], sockets = [];
@@ -42,7 +72,7 @@ module.exports = {
     let s; const pts = () => s.players.map(x => x.pts).join();
     U.assert((await p.locator('.plist kbd').allTextContents()).join('') === 'QPZ' && /buzz/i.test(await p.textContent('.poster')) && /5 seconds/.test(await p.textContent('.how')), 'everyone has a key to buzz with');
     await p.fill('#ln0', 'Asha <b>'); await p.fill('#ln1', 'Ravi'); await p.fill('#ln2', 'Mei'); await p.keyboard.press('Tab');
-    await p.click('[data-a=set][data-k=n][data-v="5"]'); await p.click('[data-a=set][data-k=secs][data-v="5"]'); await p.click('[data-a=start]');
+    await p.click('[data-a=set][data-k=kind][data-v=clues]'); await p.click('[data-a=set][data-k=n][data-v="5"]'); await p.click('[data-a=set][data-k=secs][data-v="5"]'); await p.click('[data-a=start]');
 
     const open = async i => { U.assert(await U.until(async () => { s = await state(p); return s.g && s.g.i === i && s.g.ph === 'open'; }, 60, 100), `round ${i + 1} should open`); await U.sleep(600); return s.g.qs[i]; };
     const ph = async (want, why) => { U.assert(await U.until(async () => { s = await state(p); return s.g && s.g.ph === want; }, 70, 100), `${why}: ${s.g && s.g.ph}`); if (want === 'done') await U.sleep(600); };      // presses in the first half second of an answer don't count

@@ -7,6 +7,7 @@
 //   what he is famous for: at most 62 characters, without his own name, and true for nobody else on the list. Give the season, so that it stays
 //     true: "in 2016" instead of "the most ever". Only friendly things, about his cricket
 // The wrong names come from the teams, so there is no list of those.
+// His photo, if he has one, is in dev/faces.js. A game can ask for him in words, or show the photo: his eyes, then his lips, then his face.
 // Teams and numbers were checked against the match records of cricsheet.org, up to the final of IPL 2026. After a season, add the new
 // teams, and then change UPTO, which the setup screen shows.
 const CRICKETERS = (() => {
@@ -139,17 +140,25 @@ const CRICKETERS = (() => {
     const L=mix(pool(c,level)); if (level==='tricky') L.sort((x,y)=>(y.role===c.role)-(x.role===c.role));
     return L.slice(0,3).map(x=>x.name);
   }
-  // One more player: one this device hasn't had if there is any, otherwise one of those it had longest ago, and of a kind the game hasn't
-  // used much. seen: the names it has had, oldest first. a is the place of the right answer in opts, by the toss of a die.
-  function pick(used, level, seen){
-    const c = ALL.filter(x=>!used.some(q=>q.c===x.name))
-      .map(x=>({x, had:Math.floor(seen.indexOf(x.name)/5), same:used.filter(q=>find(q.c).role===x.role).length/ALL.filter(y=>y.role===x.role).length, luck:Math.random()}))
-      .sort((p,q)=>p.had-q.had || p.same-q.same || p.luck-q.luck)[0].x;
+  // One more player, of a kind the game hasn't used much. It's one this device hasn't had if there is any. After that it's one of the half
+  // it had longest ago: not simply the oldest, or old games would come back just as they were.
+  // seen: the names it has had, oldest first. a is the place of the right answer in opts, by the toss of a die.
+  // has: the names of those who have a photo. photo: this one is asked with his photo (p:1), so it has to be one of them. Someone who has a
+  // photo isn't asked in words while there are new ones without, so that the photos last.
+  function pick(used, level, seen, has=[], photo=false){
+    const left = ALL.filter(x=>!used.some(q=>q.c===x.name)), own = x=>has.includes(x.name), news = L=>L.filter(x=>!seen.includes(x.name));
+    photo = photo && left.some(own);
+    const plain = left.filter(x=>!own(x)), all = photo ? left.filter(own) : news(plain).length ? plain : left, fresh = news(all);
+    const from = fresh.length ? fresh : all.sort((p,q)=>seen.indexOf(p.name)-seen.indexOf(q.name)).slice(0,Math.ceil(all.length/2));
+    const c = from.map(x=>({x, same:used.filter(q=>find(q.c).role===x.role).length/ALL.filter(y=>y.role===x.role).length, luck:Math.random()})).sort((p,q)=>p.same-q.same || p.luck-q.luck)[0].x;
     const opts=wrong(c,level), a=Math.floor(Math.random()*4); opts.splice(a,0,c.name);
-    return {c:c.name, opts, a};
+    return {c:c.name, opts, a, ...(photo?{p:1}:{})};
   }
-  const make = (n, level, seen=[]) => { const out=[]; while (out.length<n) out.push(pick(out,level,seen)); return out; };
-  const swap = (used, level, seen=[]) => pick(used,level,seen);           // for when a player has already been on screen
+  // kind: 'clues' asks in words, 'photos' with photos, and 'both' takes turns
+  const make = (n, level, seen=[], kind='clues', has=[]) => { const out=[], odd=Math.random()<.5;
+    while (out.length<n) out.push(pick(out,level,seen,kind==='clues'?[]:has,kind==='photos' || (kind==='both' && out.length%2===+odd)));
+    return out; };
+  const swap = (used, level, seen=[], has=[], photo=false) => pick(used,level,seen,has,photo);           // for when a player has already been on screen. It's asked the same way
   return {UPTO, TEAMS, ROLES, ALL, find, what, pool, make, swap};
 })();
 if (typeof module!=='undefined') module.exports=CRICKETERS;

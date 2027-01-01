@@ -270,11 +270,6 @@ function answer(st){
   return `<div class="round"><h2 class="ans">It’s <b>${esc(COUNTRIES.the(q.o[q.a]||''))}</b>!</h2>${pics(st)}</div>${st.players.length>1 && (PHONE || own())?votes(st):''}`;            // around one screen, the players' cards show who was right
 }
 
-/* ---------- which countries this device has already had, oldest first ---------- */
-const SEEN='who-what-contri-seen';
-const seen=()=>{ try { const a=JSON.parse(localStorage.getItem(SEEN)); return Array.isArray(a)?a:[]; } catch(e){ return []; } };
-function had(L){ const t=L.map(q=>q.c); try { localStorage.setItem(SEEN,JSON.stringify([...seen().filter(x=>!t.includes(x)),...t])); } catch(e){} return L; }
-
 /* ---------- drawn pictures, for the poster and the reel ---------- */
 const G4='stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
 const DRAWN=[
@@ -314,8 +309,8 @@ quickGame({
   tip:'Everyone plays for themselves. The sooner you’re right, the more you score.',
   note:set=>`${NOTES[set.level]} <a href="credits.html" target="_blank" rel="noopener">Who took the photos</a>`,
   race:false, clues:3, answerMs:ANSWER_MS, ask:'pick the country', word:(st,a)=>COUNTRIES.the(st.q.o[a]).replace(/^t/,'T'), showMs:7000, under:true,
-  make:set=>had(COUNTRIES.make(set.n,set.level,seen())),
-  swap:(q,qs,set)=>had([COUNTRIES.swap(qs,set.level,seen())])[0],
+  make:(set,seen)=>COUNTRIES.make(set.n,set.level,seen), swap:(q,qs,set,seen)=>COUNTRIES.swap(qs,set.level,seen),
+  mark:(q,whole)=>{ const c=whole ? whole.c : q.ph==='done' && q.o[q.a]; return COUNTRIES.find(c) && c; },      // players only know which country it was once the answer is out
   show:(q,clue)=>({o:q.opts, p:PHOTOS[q.c].map(([id],i)=>i<=clue?id:''), g:PHOTOS[q.c].slice(1).map(x=>x[1])}),
   reveal:q=>({p:PHOTOS[q.c].map(x=>x[0]), t:COUNTRIES.find(q.c).pics.map(x=>x.t)}),
   read:(q,N,T)=>{ const L=(a,n,f)=>Array.from({length:n},(_,i)=>f(T(Array.isArray(a)?a[i]:'',300)));

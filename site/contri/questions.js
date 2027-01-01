@@ -105,12 +105,13 @@ const COUNTRIES = (() => {
     while (out.length<3) out.push(L.find(x=>!out.includes(x) && !out.some(y=>y.part===x.part)) || L.find(x=>!out.includes(x)));
     return out.map(x=>x.name);
   }
-  // One more country: one this device hasn't had if there is any, otherwise one of those it had longest ago, and from a part of the world the
-  // game hasn't used much. seen: the names it has had, oldest first. a is the place of the right answer in opts, by the toss of a die.
+  // One more country, from a part of the world the game hasn't used much. It's one this device hasn't had if there is any. After that it's one
+  // of the half it had longest ago: not simply the oldest, or old games would come back just as they were.
+  // seen: the names it has had, oldest first. a is the place of the right answer in opts, by the toss of a die.
   function pick(used, level, seen){
-    const c = ALL.filter(x=>!used.some(q=>q.c===x.name))
-      .map(x=>({x, had:Math.floor(seen.indexOf(x.name)/5), same:used.filter(q=>find(q.c).part===x.part).length/ALL.filter(y=>y.part===x.part).length, luck:Math.random()}))
-      .sort((p,q)=>p.had-q.had || p.same-q.same || p.luck-q.luck)[0].x;
+    const all = ALL.filter(x=>!used.some(q=>q.c===x.name)), fresh = all.filter(x=>!seen.includes(x.name));
+    const from = fresh.length ? fresh : all.sort((p,q)=>seen.indexOf(p.name)-seen.indexOf(q.name)).slice(0,Math.ceil(all.length/2));
+    const c = from.map(x=>({x, same:used.filter(q=>find(q.c).part===x.part).length/ALL.filter(y=>y.part===x.part).length, luck:Math.random()})).sort((p,q)=>p.same-q.same || p.luck-q.luck)[0].x;
     const opts=wrong(c,level), a=Math.floor(Math.random()*4); opts.splice(a,0,c.name);
     return {c:c.name, opts, a};
   }

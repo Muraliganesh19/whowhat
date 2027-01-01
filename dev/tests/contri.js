@@ -47,6 +47,9 @@ function checkPicking() {
   }
   const all = places.reduce((x, y) => x + y); U.assert(places.every(x => x > all * .2 && x < all * .3), 'the right one is in each place equally often: ' + places);
   const names = ALL.map(c => c.name), left = names.slice(0, 12); U.assert(make(12, 'easy', names.slice(12)).every(q => left.includes(q.c)), 'countries this device hasn’t had come first');
+  // Once this device has had them all, the ones from longest ago come back, but not the same games again
+  const again = Array.from({ length: 20 }, () => make(10, 'easy', names).map(q => q.c));
+  U.assert(again.flat().every(c => names.indexOf(c) < names.length / 2 + 10) && new Set(again.map(g => g.slice().sort().join())).size > 10, 'after that, some from longer ago come back, and never just the same games as before');
 }
 
 module.exports = {
@@ -137,7 +140,12 @@ module.exports = {
 
     // 5: the button after the last clue, the end, and another game with other countries
     await U.sleep(600); q = await next(4); for (const n of [1, 2]) { await host.click('[data-a=skip]'); await clue(n, 'the button brings the next clue'); await U.sleep(550); } await host.click('[data-a=skip]'); await ends('after the last one it shows the answer'); U.assert(pts() === '0,8,4' && Object.keys(await votes(host)).join() === 'No pick', 'without points: ' + pts());
-    await host.click('[data-a=next]'); await host.waitForSelector('text=Play again'); await phone.waitForSelector('.win h1');
+    const rounds = (await state(host)).g.qs.map(x => x.c); await host.click('[data-a=next]'); await host.waitForSelector('text=Play again'); await phone.waitForSelector('.win h1');
+    // The next game may be started on anyone's device, so each of them must know what was in this one. The game screen has also had the one that was swapped
+    const had = await Promise.all([host, phone, laptop].map(p => p.evaluate(() => JSON.parse(localStorage.getItem('who-what-contri-seen') || '[]'))));
+    U.assert(had[1].join() === rounds.join() && had[2].join() === rounds.join() && had[0].length === rounds.length + 1 && rounds.every(c => had[0].includes(c)), `every device remembers the countries: ${JSON.stringify(had)}`);
+    U.assert(await phone.evaluate(rounds => G.make({ n: 10, level: 'easy' }, seen()).every(q => !rounds.includes(q.c)), rounds), 'so a game that a player starts next has others');
+    const none = await phone.evaluate(() => { const n = seen().length; remember({ ph: 'open', o: COUNTRIES.ALL.slice(-4).map(c => c.name), a: 0 }); remember({ ph: 'done', o: ['<u>x</u>'], a: 0 }); return seen().length - n; }); U.assert(none === 0, 'a player’s device remembers nothing before the answer is out, and nothing that isn’t in the list');
     U.assert((await phone.textContent('.win h1')) === 'Ravi wins!' && (await host.locator('.rank.full small').allTextContents()).join() === '3 right,2 right,1 right' && (await host.locator('.rank.full em').allTextContents()).join() === '8,4,0', 'the final scores');
     const got = await laptop.evaluate(() => window.got), early = got.filter(x => x.ph !== 'done');
     U.assert(early.length > 5 && got.length > early.length && early.every(x => (x.ph !== 'ready' || !('p' in x)) && !('t' in x) && !('a' in x) && !('win' in x) && !('c' in x) && x.ans.every(y => Object.keys(y).join() === 'i') && (!x.p || x.p.every((id, i) => !!id === i <= x.clue))), 'no picture before its time, no answer and nobody’s points before the round is over');

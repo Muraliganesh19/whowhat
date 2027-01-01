@@ -9,6 +9,7 @@
 //   one, many            what a question is called: 'sum' and 'Sums'
 //   counts, clocks, levels, set    what can be picked on the setup screen, and what a new game starts with. set: {n, level, secs}, with at
 //                        most 50 questions of 5 to 120 seconds
+//   kinds                one more thing to pick there, for a game that has it: {label:'Guess from', vals:{clues:'Clues', …}}. It's set.kind
 //   slides, art          the pictures: the reel on the welcome screen, [[title, sentence, html], …], and the one on the setup poster
 //   about, rules         the poster's sentence, and the points of How it plays. Both are {own, one}: own devices, and one screen
 //   tip                  a line for players who are about to type their name
@@ -23,8 +24,11 @@
 //   word(st, a)          clues only: an answer in words, for the line that says it was wrong
 //   picks                race:false only. The answers to choose from, [[a, 'Fact'], …], two of them. On one screen every player has their own
 //   showMs               how long an answer stays up
-//   make(set)            the questions for a game: [{a, pts}, …] plus anything the game needs. a is the right answer, a whole number up to 9999
-//   swap(q, qs, set)     another question to use instead of q, which has already been seen
+//   make(set, seen)      the questions for a game: [{a, pts}, …] plus anything the game needs. a is the right answer, a whole number up to 9999
+//   swap(q, qs, set, seen)     another question to use instead of q, which has already been seen
+//   mark(q, whole)       what to remember a question by, for a game with a list of them, so that new ones come first: a text, or nothing if this isn't
+//                        one of the list. It's asked when a question comes up on a screen, and again with its answer. q is what that screen knows, and
+//                        whole the question as make() gave it, but only on the page that runs the game. seen: the texts this device has had, oldest first
 //   show(q, clue), reveal(q)   what players may know about a question: while it is open (clue: the latest one that is out, from 0), and only once it is over
 //   read(q, N, T)        the same fields on a player's page, checked: N(x, low, high) for numbers and T(x, length) for text
 //   tag(st), open(st), done(st)    HTML: the label beside the question number, the question, and the answer
@@ -33,7 +37,6 @@
 //   pad(a), key(key), press(d)     the answer buttons (data-d), which key stands for which button, and what pressing one does
 //   stat(p)              the small print beside each player in the final scores
 //   under                true: the answer buttons go under the question, not beside it
-//   saw(q)               a question has just come up on this screen, the game's or a player's. q is what show() tells about it
 //   aloud(st, me)        what a screen reader says when a question opens, a clue comes or a question ends. Goes with an empty <p id="aloud" class="hush" role="status"> on the page
 
 /* ---------- the rules in numbers ---------- */
@@ -72,6 +75,7 @@ function load(){
   if (!d || d.v!==1 || !Array.isArray(d.players) || !d.set) return null;
   if (!WAYS[d.mode]) d.mode='online';                                                 // saved before there was a choice
   if (!Array.isArray(d.names)) d.names=[];
+  if (G.kinds && !Object.hasOwn(G.kinds.vals,d.set.kind)) d.set.kind=G.set.kind;      // saved before there was that choice
   if (Date.now()-d.saved>2*3600e3){ d.view='home'; d.resume=null; d.players=[]; d.g=null; }                 // hours later it's a new game night
   if (d.view==='play' || d.view==='final') d.resume=d.view;
   if (d.resume==='play' && !d.g) d.resume=null;
@@ -81,8 +85,13 @@ function load(){
 }
 function park(d){                         // stop here until someone goes on. A question that was on screen has been seen, so another takes its place
   const g=d.g; g.hold=true;
-  if (g.ph==='open' || g.ph==='buzz'){ g.qs[g.i]=G.swap(g.qs[g.i],g.qs,d.set); Object.assign(g,{ph:'ready', ans:[], due:0, buzz:null, last:null}); g.n++; }
+  if (g.ph==='open' || g.ph==='buzz'){ g.qs[g.i]=G.swap(g.qs[g.i],g.qs,d.set,seen()); Object.assign(g,{ph:'ready', ans:[], due:0, buzz:null, last:null}); g.n++; }
 }
+/* Which questions this device has had. Every device notes what comes up on its screen, a player's too, because the next game may be started
+   on that one, and it would otherwise bring back what everybody has just had. */
+const SEEN = () => 'who-what-'+G.id+'-seen';
+const seen = () => { try { const a=JSON.parse(localStorage.getItem(SEEN())); return Array.isArray(a)?a:[]; } catch(e){ return []; } };
+function remember(q){ const x=G.mark && G.mark(q, PHONE ? null : S.g.qs[S.g.i]); if (x) try { localStorage.setItem(SEEN(),JSON.stringify([...seen().filter(y=>y!==x),x])); } catch(e){} }
 const change = fn => { fn(); save(); render(); bcast(); };
 const seatOf = pid => S.players.findIndex(p=>p.pid===pid);
 const meSeat = () => own() ? S.players.findIndex(p=>p.me) : !around() ? 0 : S.g && S.g.ph==='buzz' ? seatOf(S.g.buzz) : -1;      // whose answer is typed on this screen
@@ -123,7 +132,7 @@ function begin(){
   if (!S.players.length) return;
   change(()=>{
     S.players.forEach(p=>{ p.pts=0; p.best=null; p.right=0; });
-    S.g={id:rid().slice(0,6), n:0, qs:G.make(S.set), i:0, ph:'ready', at:Date.now(), ans:[], due:0, win:null, hold:false}; S.view='play'; S.resume=null;
+    S.g={id:rid().slice(0,6), n:0, qs:G.make(S.set,seen()), i:0, ph:'ready', at:Date.now(), ans:[], due:0, win:null, hold:false}; S.view='play'; S.resume=null;
   });
 }
 function resume(){ change(()=>{ S.view=S.resume||'lobby'; S.resume=null; if (S.view==='play') Object.assign(S.g,{hold:false, at:Date.now()}); }); netStart(); }
@@ -279,7 +288,7 @@ function readState(m){
   try {
     if (!m || m.t!=='state' || m.g!==G.id || !Number.isFinite(m.ts) || !Array.isArray(m.players) || !['home','lobby','play','final'].includes(m.v)) return null;
     const N=(x,lo,hi)=>Math.min(hi,Math.max(lo,Math.floor(Number(x))||0)), T=(x,len)=>String(x==null?'':x).slice(0,len), s=m.set||{};
-    const st={ts:m.ts, v:m.v, held:!!m.held, one:!!m.one, full:!!m.full, set:{n:N(s.n,1,50), level:Object.hasOwn(G.levels,s.level)?s.level:G.set.level, secs:N(s.secs,5,120)},
+    const st={ts:m.ts, v:m.v, held:!!m.held, one:!!m.one, full:!!m.full, set:{n:N(s.n,1,50), level:Object.hasOwn(G.levels,s.level)?s.level:G.set.level, secs:N(s.secs,5,120), ...(G.kinds?{kind:Object.hasOwn(G.kinds.vals,s.kind)?s.kind:G.set.kind}:{})},
       players:m.players.slice(0,MAXP).map(p=>({n:T(p.n,18), c:safeC(p.c), s:N(p.s,-99,999), b:p.b==null?null:N(p.b,0,120000), r:N(p.r,0,50), d:T(p.d,12)}))};
     if (st.v==='play'){
       const q=m.q||{}, np=st.players.length;
@@ -299,7 +308,7 @@ function newKey(st,at){                   // a question just appeared on this sc
   if (IN.k===q.k){ if (at-q.el<IN.t0-1000) IN.t0=at-q.el; return; }                    // joined on an old copy of the state, and now the real one is here
   let t0=PHONE && q.el<LAG_MS ? at : at-q.el;
   try { const id=G.save+'-t0', o=JSON.parse(sessionStorage.getItem(id)||'null'); if (o && o.k===q.k) t0=Math.min(t0,o.t0); sessionStorage.setItem(id,JSON.stringify({k:q.k,t0})); } catch(e){}   // a reload doesn't restart it
-  Object.assign(IN,{k:q.k, v:'', a:null, sent:0, t0}); if (G.saw) G.saw(q);
+  Object.assign(IN,{k:q.k, v:'', a:null, sent:0, t0});
 }
 const myAns = () => V && V.st.q && V.st.q.ans.find(x=>x.i===V.me);
 const timeFor = st => st.q.ph==='buzz' ? answerMs() : span(st.set);
@@ -341,7 +350,7 @@ function setupView(){
   return `<div class="wrap">${poster(S.mode,G.name,G.about[o?'own':'one'],G.art)}
     ${o?`<section class="panel"><h2>Invite players</h2>${invitePanel()}</section>${mePanel(meForm(me?me.name:X.name,me))}`:''}
     <div class="two"><section class="panel">${whoPanel()}</section>
-    <section class="panel"><h2>Settings</h2><div class="opt">${seg('n',G.counts.map(n=>[n,n]),G.many)}${seg('level',Object.entries(G.levels),'Level')}${seg('secs',G.clocks.map(n=>[n,n+' s']),'Time for each '+(G.clues?'clue':G.one))}</div><p class="note">${G.note(S.set)}</p></section></div>
+    <section class="panel"><h2>Settings</h2><div class="opt">${seg('n',G.counts.map(n=>[n,n]),G.many)}${G.kinds?seg('kind',Object.entries(G.kinds.vals),G.kinds.label):''}${seg('level',Object.entries(G.levels),'Level')}${seg('secs',G.clocks.map(n=>[n,n+' s']),'Time for each '+(G.clues?'clue':G.one))}</div><p class="note">${G.note(S.set)}</p></section></div>
     <section class="panel"><h2>How it plays</h2>${rules(around())}</section>
     ${startBar()}</div>`;
 }
@@ -439,7 +448,7 @@ function render(){
   const s=$('.sum'); if (s) for (let k=0, f=parseFloat(getComputedStyle(s).fontSize); k<4 && s.scrollWidth>s.clientWidth; k++) s.style.fontSize=(f*=.97*s.clientWidth/s.scrollWidth)+'px';   // larger text chosen in the browser: it still fits its card
   const now=V ? V.st.v+(V.st.q?V.st.q.k+V.st.q.ph:'') : '', clue=V && V.st.q && V.st.q.clue||0;
   if (G.aloud && now+clue!==told){ told=now+clue; $('#aloud').textContent = V && V.st.q ? G.aloud(V.st,V.me) : ''; }
-  if (now!==phase){ phase=now; el.scrollTop=0; const b=now && V.st.q && V.st.q.ph==='buzz' && $('.pad'); if (b) b.scrollIntoView({block:'nearest'}); }      // 3 seconds to type, so no scrolling to the keys
+  if (now!==phase){ phase=now; if (V && V.st.q && V.st.q.ph!=='ready') remember(V.st.q); el.scrollTop=0; const b=now && V.st.q && V.st.q.ph==='buzz' && $('.pad'); if (b) b.scrollIntoView({block:'nearest'}); }      // 3 seconds to type, so no scrolling to the keys
   if (!PHONE && S.view==='home') reelDots();
   const same=tab && !on.isConnected && el.querySelector(tab); if (same) same.focus({preventScroll:true});      // for whoever uses Tab. Not on Remove, where Enter would then remove the next player too
   paint();
@@ -472,7 +481,7 @@ const A={
   mode:d=>{ if (WAYS[d.m]) startMode(d.m); }, resume,
   invite:()=>openInvite(inviteBox()),
   addp:()=>{ let k=1; while (S.players.some(p=>p.name.toLowerCase()==='player '+k)) k++; change(()=>{ addPlayer('Player '+k); }); const f=$('#ln'+(S.players.length-1)); if (f) f.select(); },
-  set:d=>{ const ok={n:G.counts.includes(+d.v), secs:G.clocks.includes(+d.v), level:Object.hasOwn(G.levels,d.v)}[d.k]; if (ok) change(()=>{ S.set[d.k]=d.k==='level'?d.v:+d.v; }); },
+  set:d=>{ const ok={n:G.counts.includes(+d.v), secs:G.clocks.includes(+d.v), level:Object.hasOwn(G.levels,d.v), kind:!!G.kinds && Object.hasOwn(G.kinds.vals,d.v)}[d.k]; if (ok) change(()=>{ S.set[d.k]=d.k==='n'||d.k==='secs'?+d.v:d.v; }); },
   drop:d=>{ if (S.players[+d.i]) change(()=>{ S.players.splice(+d.i,1); }); },
   start:begin, next:nextQ, skip, hold, end:()=>askEnd(finish),
   again:begin, change:()=>{ change(()=>{ S.view='lobby'; }); $('#stage').scrollTop=0; },
