@@ -1,7 +1,15 @@
-// IPL HAWA: the cricketers and how a game picks them, then a whole game with someone at the game screen ("host" here) who also plays, and two players on their own screens.
+// IPL HAWA: the cricketers, their photos and how a game picks them, then a whole game in words with someone at the game screen ("host" here) who also
+// plays and two players on their own screens, and a game with photos.
+const fs = require('fs');
+const { join } = require('path');
+const sharp = require('sharp');
 const { devices } = require('playwright');
 const U = require('./util');
 const CRICKETERS = require('../../site/hawa/questions');
+const PHOTOS = require('../../site/hawa/photos');
+const RECORD = require('../faces.json');
+const FACES = require('../faces');
+const DIR = join(__dirname, '../../site/hawa');
 const state = p => p.evaluate(() => JSON.parse(localStorage.getItem('who-what-hawa-v1')));
 const pick = (p, a) => p.click(`.pad [data-d="${a}"]`);
 const wrong = q => (q.a + 1) % 4;
@@ -23,9 +31,28 @@ function checkCricketers() {
     for (const level of ['easy', 'tricky']) U.assert(pool(x, level).length >= 6, `${x.name}: only ${pool(x, level).length} wrong names at the level ${level}`);
   }
 }
-function checkPicking() {
+// Every photo is from somewhere that is named, has a license that allows this or an owner who is named, three parts, and a line on the credits page
+async function checkPhotos() {
+  const names = Object.keys(PHOTOS), ids = names.flatMap(n => PHOTOS[n][0]), credits = fs.readFileSync(join(DIR, 'credits.html'), 'utf8').replace(/&amp;/g, '&').replace(/&quot;/g, '"');
+  U.assert(names.length >= 30 && names.every(CRICKETERS.find) && ids.every(id => /^[0-9a-f]{10}$/.test(id)) && new Set(ids).size === names.length * 3, 'at least 30 cricketers have a photo, in three parts whose names say nothing');
+  U.assert(names.every(n => FACES.some(x => x[0] === n)) && FACES.every(([n, from]) => PHOTOS[n] || !(typeof from === 'string' || from.ok)), 'photos.js has the cricketers in dev/faces.js. After a change to that list, run npm run photos');
+  U.assert(fs.readdirSync(join(DIR, 'img')).sort().join() === ids.map(id => id + '.webp').sort().join(), 'img/ has their parts and nothing else');
+  let sum = 0;
+  await Promise.all(names.flatMap(n => PHOTOS[n][0].map(async (id, k) => {
+    const [, page, by, lic] = PHOTOS[n], r = RECORD[id], f = join(DIR, 'img', id + '.webp'), m = await sharp(f).metadata(), kb = fs.statSync(f).size / 1024; sum += kb;
+    U.assert(r && r.name === n && r.part === k && r.page === page && by, `${n}: part ${k} isn't what dev/faces.json says`);
+    U.assert(r.file ? page.startsWith('https://commons.wikimedia.org/wiki/File:') && /^(public domain|cc0( 1\.0)?|cc by(-sa)? \d\.\d( [a-z]+)?|godl-india)$/i.test(lic) : /^https:\/\//.test(page) && !lic, `${n}: a photo from Wikimedia Commons needs a free license, and any other the page it is on: ${lic}, ${page}`);
+    U.assert(credits.includes(`<b>${n}</b>`) && credits.includes(page) && credits.includes(by), `${n}: the photo needs a line on the credits page`);
+    U.assert(m.format === 'webp' && Math.abs(m.width / m.height - (k < 2 ? 3 : .8)) < .06 && m.width >= (k < 2 ? 100 : 240) && m.width <= 720 && kb < 150, `${n}: part ${k} is ${m.width}x${m.height} and ${Math.round(kb)} KB`);
+  })));
+  U.assert(sum < 4096, `the photos are ${Math.round(sum)} KB in all`);
+}
+// These checks run in the same program as every other test, whose clocks would run late while it is busy. So it stops for a moment every few games
+const breath = () => new Promise(ok => setImmediate(ok));
+async function checkPicking() {
   const { ALL, find, make, swap, pool } = CRICKETERS, places = [0, 0, 0, 0];
   for (const level of ['easy', 'tricky']) for (const n of [5, 10, 15]) for (let k = 0; k < 100; k++) {
+    if (k % 5 === 0) await breath();
     const g = make(n, level); g.push(swap(g, level));
     U.assert(g.length === n + 1 && new Set(g.map(q => q.c)).size === n + 1, `${level}, ${n}: nobody comes twice, also not after a pause`);
     for (const q of g) {
@@ -37,12 +64,31 @@ function checkPicking() {
   }
   const all = places.reduce((x, y) => x + y); U.assert(places.every(x => x > all * .2 && x < all * .3), 'the right one is in each place equally often: ' + places);
   const names = ALL.map(c => c.name), left = names.slice(0, 12); U.assert(make(12, 'easy', names.slice(12)).every(q => left.includes(q.c)), 'cricketers this device hasn’t had come first');
+  // Once this device has had them all, the ones from longest ago come back, but not the same games again
+  const again = Array.from({ length: 20 }, () => make(10, 'easy', names).map(q => q.c));
+  U.assert(again.flat().every(c => names.indexOf(c) < names.length / 2 + 10) && new Set(again.map(g => g.slice().sort().join())).size > 10, 'after that, some from longer ago come back, and never just the same games as before');
+  // With photos: only who has one is shown. A game of both takes turns, and asks in words for those without a photo, so that the others are left for a photo
+  const has = Object.keys(PHOTOS), starts = [0, 0];
+  for (let k = 0; k < 60; k++) {
+    if (k % 5 === 0) await breath();
+    const shown = make(15, 'easy', [], 'photos', has), both = make(10, 'tricky', [], 'both', has), first = both[0].p ? 0 : 1; starts[first]++;
+    U.assert(shown.every(q => q.p === 1 && has.includes(q.c)) && new Set(shown.map(q => q.c)).size === 15, 'a game of photos only has cricketers with a photo, and nobody twice');
+    U.assert(both.every((q, i) => !!q.p === (i % 2 === first) && has.includes(q.c) === !!q.p) && new Set(both.map(q => q.c)).size === 10, 'a game of both takes turns: ' + both.map(q => q.p ? 'photo' : 'words'));
+    U.assert(make(15, 'easy', [], 'clues', has).every(q => !('p' in q)) && make(5, 'easy').every(q => !('p' in q)), 'a game of clues has no photos');
+    U.assert(swap(shown, 'easy', [], has, true).p === 1 && !('p' in swap(both, 'easy', [], has, false)), 'after a pause, a photo is replaced by a photo');
+  }
+  U.assert(starts.every(n => n > 12), 'a game of both starts with a photo about half the time: ' + starts);
+  U.assert(make(10, 'easy', has.slice(8), 'photos', has).slice(0, 8).every(q => has.slice(0, 8).includes(q.c)), 'photos this device hasn’t had come first');
+  U.assert(make(5, 'easy', [], 'photos', ['Nobody']).every(q => !q.p) && make(5, 'easy', [], 'both', []).every(q => !q.p), 'without photos, every round is in words');
 }
 
 module.exports = {
-  name: 'IPL HAWA: the cricketers, joining, one clue after the other, 3, 2, 1, 0 and -1 points, reloads, players who leave, made-up messages',
+  name: 'IPL HAWA: the cricketers and their photos, joining, one clue after the other, 3, 2, 1, 0 and -1 points, reloads, players who leave, made-up messages, and a game with photos',
   async run(browser, ctx) {
-    checkCricketers(); checkPicking();
+    checkCricketers(); await checkPicking(); await checkPhotos();
+    await this.words(browser, ctx); await this.photos(browser, ctx);
+  },
+  async words(browser, ctx) {
     const errs = [], { TEAMS, find, what } = CRICKETERS;
     const host = await U.newPage(browser, { viewport: { width: 1366, height: 768 } }, errs, 'host');
     await host.goto(U.hawaUrl(ctx)); U.assert(await host.title() === 'IPL HAWA · Who What', 'the name is in the tab'); await host.click('.mode.on [data-a=mode]');
@@ -53,7 +99,9 @@ module.exports = {
     const join = async (p, name) => { await p.waitForSelector('#pname'); await p.fill('#pname', name); await p.click('#namef [type=submit]'); U.assert(await U.until(async () => (await p.textContent('#stage')).includes('Waiting for the game to start')), name + ' gets in'); };
     await phone.goto(U.homeUrl(ctx)); await phone.fill('#room', room); await phone.click('#join button'); await join(phone, 'Asha <b>');
     await laptop.goto(U.hawaUrl(ctx, room)); await join(laptop, 'Ravi');
-    const setup = await host.textContent('#stage'); U.assert(setup.includes('Time for each clue') && setup.includes('Guess the cricketer') && setup.includes(`up to ${CRICKETERS.UPTO}`) && setup.includes('not connected to the IPL or any team'), 'the setup screen says what to do, how new the teams are, and that fans made this');
+    const setup = await host.textContent('#stage'); U.assert(setup.includes('Time for each clue') && setup.includes('Guess the cricketer') && setup.includes(`up to ${CRICKETERS.UPTO}`) && setup.includes('not connected to the IPL, any team or any player'), 'the setup screen says what to do, how new the teams are, and that fans made this');
+    U.assert((await host.textContent('[data-k=kind][aria-pressed=true]')) === 'Both' && await host.locator('.note [href="credits.html"]').count() === 1, 'a game has clues and photos, unless someone picks one of them'); await host.click('[data-a=set][data-k=kind][data-v=clues]');
+    U.assert(await host.locator('.note [href="credits.html"]').count() === 0 && (await host.textContent('.panel:has(.opt) .note')).includes(`up to ${CRICKETERS.UPTO}`), 'a game of clues has no photos to give credit for');
     const level = () => host.textContent('.panel:has(.opt) .note'); U.assert((await level()).startsWith('Easy: the wrong names never played'), 'and what easy means'); await host.click('[data-a=set][data-k=level][data-v=tricky]'); U.assert((await level()).startsWith('Tricky: the wrong names all played'), 'and tricky');
     await host.click('[data-a=set][data-k=n][data-v="5"]'); await host.click('[data-a=set][data-k=secs][data-v="5"]');
 
@@ -125,7 +173,12 @@ module.exports = {
 
     // 5: the button after the last clue, the end, and another game with other cricketers
     await U.sleep(600); q = await next(4); for (const n of [1, 2]) { await host.click('[data-a=skip]'); await clue(n, 'the button brings the next clue'); await U.sleep(550); } await host.click('[data-a=skip]'); await ends('after the last one it shows the answer'); U.assert(pts() === '0,8,4' && Object.keys(await votes(host)).join() === 'No pick', 'without points: ' + pts());
-    await host.click('[data-a=next]'); await host.waitForSelector('text=Play again'); await phone.waitForSelector('.win h1');
+    const rounds = (await state(host)).g.qs.map(x => x.c); await host.click('[data-a=next]'); await host.waitForSelector('text=Play again'); await phone.waitForSelector('.win h1');
+    // The next game may be started on anyone's device, so each of them must know what was in this one. The game screen has also had the one that was swapped
+    const had = await Promise.all([host, phone, laptop].map(p => p.evaluate(() => JSON.parse(localStorage.getItem('who-what-hawa-seen') || '[]'))));
+    U.assert(had[1].join() === rounds.join() && had[2].join() === rounds.join() && had[0].length === rounds.length + 1 && rounds.every(c => had[0].includes(c)), `every device remembers the cricketers: ${JSON.stringify(had)}`);
+    U.assert(await phone.evaluate(rounds => G.make({ n: 10, level: 'easy' }, seen()).every(q => !rounds.includes(q.c)), rounds), 'so a game that a player starts next has others');
+    const none = await phone.evaluate(() => { const n = seen().length; remember({ ph: 'open', o: CRICKETERS.ALL.slice(-4).map(c => c.name), a: 0 }); remember({ ph: 'done', o: ['<u>x</u>'], a: 0 }); return seen().length - n; }); U.assert(none === 0, 'a player’s device remembers nothing before the answer is out, and nothing that isn’t in the list');
     U.assert((await phone.textContent('.win h1')) === 'Ravi wins!' && (await host.locator('.rank.full small').allTextContents()).join() === '3 right,2 right,1 right' && (await host.locator('.rank.full em').allTextContents()).join() === '8,4,0', 'the final scores');
     const got = await laptop.evaluate(() => window.got), early = got.filter(x => x.ph !== 'done');
     U.assert(early.length > 5 && got.length > early.length && early.every(x => (x.ph !== 'ready' || (!('h' in x) && !('o' in x))) && !('a' in x) && !('win' in x) && !('c' in x) && x.ans.every(y => Object.keys(y).join() === 'i') && (!x.h || x.h.every((t, i) => !!t === i <= x.clue))), 'no clue before its time, no answer and nobody’s points before the round is over');
@@ -137,6 +190,13 @@ module.exports = {
       d.innerHTML = G.tag(st('open', [x, x, x])) + G.open(st('open', [x, x, x])) + G.done(done); return [d.querySelectorAll('u').length, [...d.querySelectorAll('.tm')].map(t => t.firstChild.textContent).join(' '), d.querySelector('.ans b').textContent === x, d.querySelectorAll('.clue p')[2].textContent === x, done.players[0].s, done.q.clue, readState({ t: 'state', g: 'hawa', ts: 1, v: 'play', players: [], q: { ph: 'open', h: 5 } }).q.h.join()];
     });
     U.assert(raw.join() === '0,MI CSK,true,true,-99,2,,,', 'text from the network is shown as text, and only real teams are: ' + raw);
+    const fake = await laptop.evaluate(() => {
+      const x = '"><u>x</u>', st = (ph, f, clue) => readState({ t: 'state', g: 'hawa', ts: Date.now(), v: 'play', set: { kind: x }, players: [{ n: 'A' }], q: { ph, k: 'k', o: [x, x, x, x], f, clue, a: 1, ans: [] } }), d = document.createElement('div'), face = Object.values(PHOTOS)[0];
+      const bad = st('open', [x, '../../x', 'abcdef012g', 'abcdef0123'], 1), other = st('done', ['0123456789', '0123456789', '0123456789'], 2), real = st('done', face[0], 2);
+      d.innerHTML = G.open(bad) + G.done(other) + G.done(real);
+      return [bad.q.f.join(), bad.set.kind, readState({ t: 'state', g: 'hawa', ts: 1, v: 'play', players: [], q: { ph: 'open', f: 'abcdef0123' } }).q.f, d.querySelectorAll('u').length, d.querySelectorAll('.band').length, [...d.querySelectorAll('[src]')].map(i => i.getAttribute('src')).join(), [...d.querySelectorAll('.src')].map(a => a.href === face[1] && a.target === '_blank' && a.rel === 'noopener').join()];
+    });
+    U.assert(fake.join('|') === ',,|both||0|0|img/0123456789.webp,img/' + Object.values(PHOTOS)[0][0][2] + '.webp|true', 'made-up photos are dropped, and only a face from the list has a link to where it is from: ' + fake.join('|'));
 
     // A full room on a small laptop, with long names. The same on a television on which nobody plays: there the names are under the clues
     await host.setViewportSize({ width: 1366, height: 625 }); await host.evaluate(() => { openQ = nextQ = clueUp = () => {}; for (let i = S.players.length; i < 12; i++) addPlayer('Commander Waffle ' + i, { dev: 'full' + i }); });
@@ -145,6 +205,55 @@ module.exports = {
     await show('open'); await fits('.clue, .pad button, .ctrl .btn', 'with twelve players, the game screen on a small laptop'); await show('done'); await fits('.verd, .ans, .clue, #nxt, .ctrl .btn', 'with twelve players, the game screen on a small laptop');
     await host.setViewportSize({ width: 1920, height: 1080 }); await host.evaluate(() => { S.players.find(p => p.me).me = false; });
     await show('open'); U.assert(await host.locator('.pad button').count() === 0 && await host.locator('.pad span').count() === 4, 'a screen that nobody plays on only shows the names'); await fits('.clue, .pad span, .said, .ctrl .btn', 'a television'); await show('done'); await fits('.ans, .clue, .votes, #nxt, .ctrl .btn', 'a television');
-    U.noErrors(errs);
+    U.noErrors(errs); await Promise.all([host, phone, laptop].map(p => p.context().close()));
+  },
+  // A game with photos: his eyes, then his lips, then his face. A player's device gets each part when it comes, and nothing that says who he is
+  async photos(browser, ctx) {
+    const errs = [], pages = new Set(Object.values(PHOTOS).map(x => x[1]));
+    const host = await U.newPage(browser, { viewport: { width: 1366, height: 768 } }, errs, 'host'), phone = await U.newPage(browser, { ...devices['iPhone 13'] }, errs, 'phone');
+    for (const p of [host, phone]) await p.context().route(/^https:\/\/(?!localhost|127\.)/, r => r.fulfill({ contentType: 'text/html', body: '<title>The page of the photo</title>' }));      // the pages the photos are from aren't visited
+    await phone.addInitScript(() => { const o = JSON.parse; window.got = []; JSON.parse = (...a) => { const m = o(...a), q = m && (m.q || (m.m && m.m.q)); if (q) window.got.push(o(JSON.stringify(q))); return m; }; });
+    await host.goto(U.hawaUrl(ctx)); await host.click('.mode.on [data-a=mode]'); const room = (await state(host)).room;
+    await phone.goto(U.hawaUrl(ctx, room)); await phone.waitForSelector('#pname'); await phone.fill('#pname', 'Asha'); await phone.click('#namef [type=submit]');
+    U.assert(await U.until(async () => (await phone.textContent('#stage')).includes('Waiting for the game to start')), 'Asha gets in');
+    await host.click('[data-a=set][data-k=kind][data-v=photos]'); await host.click('[data-a=set][data-k=n][data-v="5"]'); await host.click('[data-a=set][data-k=secs][data-v="5"]');
+    const note = await host.textContent('.panel:has(.opt) .note'); U.assert(!note.includes('Teams are up to') && note.includes('any player') && note.includes('Who took the photos'), 'the setup screen says that the players have nothing to do with this: ' + note);
+    const [credits] = await Promise.all([host.context().waitForEvent('page'), host.click('.note [href="credits.html"]')]); await credits.waitForLoadState();
+    U.assert(await credits.locator('li').count() === Object.keys(PHOTOS).length && !(await host.isVisible('#modal')), 'the photo credits open beside the game'); await credits.close();
+    await host.fill('#myname', 'Maya'); await host.click('#mename button'); await host.click('text=Start the game'); await phone.waitForSelector('#cnt');
+
+    let s; const both = [host, phone], heard = p => p.textContent('#aloud');
+    // the parts that a page shows, and whether each picture has come
+    const parts = p => p.evaluate(() => [...document.querySelectorAll('.clues.ph img')].map(i => (i.complete && i.naturalWidth > 0 ? '' : 'missing ') + i.getAttribute('src').slice(4, -5)).join());
+    const open = async i => { U.assert(await U.until(async () => { s = await state(host); return s.g && s.g.i === i && s.g.ph === 'open'; }, 60, 100), `round ${i + 1} should open`); const q = s.g.qs[i]; for (const p of both) await p.waitForFunction(id => { const x = document.querySelector('.band img'); return x && x.getAttribute('src').includes(id) && x.complete && document.querySelector('.pad button'); }, PHOTOS[q.c][0][0]); await U.sleep(550); return q; };
+    const clue = async n => { await host.click('[data-a=skip]'); U.assert(await U.until(async () => (await state(host)).g.clue === n, 30, 100), 'the button brings the next part'); for (const p of both) await p.waitForFunction(n => { const all = [...document.querySelectorAll('.clues.ph img')]; return all.length === (n === 2 ? 1 : n + 1) && !!document.querySelector('.whole') === (n === 2) && all.every(i => i.complete); }, n); await U.sleep(550); };
+    let q = await open(0); U.assert(s.g.qs.length === 5 && s.g.qs.every(x => x.p === 1 && PHOTOS[x.c]), 'every round of this game has a photo'); const [eyes, lips, face] = PHOTOS[q.c][0];
+    for (const p of both) {
+      U.assert(await parts(p) === eyes && (await p.locator('.clue.off p').allTextContents()).join() === 'His lips?,His whole face?' && (await p.textContent('.qh .tag')) === '★ 3 points', 'at first only his eyes are there, for 3 points: ' + await parts(p));
+      U.assert(await U.hidden(p, '.band img, .clue, .pad button') === 0 && await p.locator('.src').count() === 0 && await p.getAttribute('.band img', 'alt') === 'His eyes', 'all of it in sight, and nothing says who he is');
+      U.assert(await heard(p) === `Round 1. ${q.opts.slice(0, 3).join(', ')} or ${q.opts[3]}? A photo of his eyes. 3 points.`, 'a screen reader says what is there: ' + await heard(p));
+    }
+    await clue(1); for (const p of both) U.assert(await parts(p) === eyes + ',' + lips && (await p.textContent('.qh .tag')) === '★ 2 points' && await heard(p) === 'His lips too. 2 points.' && await U.hidden(p, '.band img, .pad button') === 0, 'then his lips too, for 2 points: ' + await parts(p));
+    await clue(2); for (const p of both) U.assert(await parts(p) === face && (await p.textContent('.qh .tag')) === '★ 1 point' && await heard(p) === 'His whole face. 1 point.' && await U.hidden(p, '.whole, .pad button') === 0 && await p.locator('.src').count() === 0, 'and at last his whole face, for 1 point, still without a way to look him up: ' + await parts(p));
+    await pick(phone, q.a); await pick(host, wrong(q)); U.assert(await U.until(async () => { s = await state(host); return s.g.ph === 'done'; }, 40, 100) && s.players.map(p => p.pts).join() === '1,-1', 'right on his whole face is 1 point');
+    for (const p of both) {
+      await p.waitForSelector('.ans'); await p.waitForSelector('.whole .src');
+      U.assert((await p.textContent('.ans')) === `It’s ${q.c}!` && await parts(p) === face && await p.getAttribute('.whole img', 'alt') === q.c && await U.hidden(p, '.ans, .whole, .whole .src') === 0, 'with the answer: his name and his face');
+      const a = await p.evaluate(() => { const a = document.querySelector('.whole .src'), r = a.getBoundingClientRect(); return [a.href, a.target, a.rel, a.textContent, Math.min(r.width, r.height) >= 24, a.getAttribute('aria-label')].join('|'); });
+      U.assert(a === `${PHOTOS[q.c][1]}|_blank|noopener|i|true|Where this photo is from`, 'and a small i on it that leads to where the photo is from: ' + a);
+    }
+    U.assert(await heard(phone) === `You got it! +1 point. It’s ${q.c}.`, 'also with a screen reader: ' + await heard(phone));
+    const [from] = await Promise.all([phone.context().waitForEvent('page'), phone.tap('.whole .src')]); await from.waitForLoadState(); U.assert(from.url() === PHOTOS[q.c][1] && await from.title() === 'The page of the photo', 'a tap on it opens that page beside the game: ' + from.url()); await from.close();
+
+    // the next round comes by itself. Then a reload of the game screen: the photo is replaced by another cricketer's photo
+    const had = q.c; U.assert(await U.until(async () => (await state(host)).g.i === 1, 100, 100), 'the next round comes by itself'); q = await open(1); U.assert(await parts(phone) === PHOTOS[q.c][0][0] && q.c !== had, 'with the eyes of someone else');
+    await host.reload(); await host.waitForSelector('[data-a=resume]'); U.assert(await U.until(async () => { s = await state(host); return s.g.ph === 'ready' && s.g.hold; }, 20, 100) && s.g.qs[1].p === 1 && s.g.qs[1].c !== q.c && s.set.kind === 'photos', 'a reload brings another photo'); await host.click('[data-a=resume]'); q = await open(1);
+    // A game that was saved before there were photos has both. And a photo that has left the list since is asked in words
+    const old = await host.evaluate(() => { const c = CRICKETERS.ALL.find(x => !PHOTOS[x.name]).name, q = { c, opts: [c, 'A', 'B', 'C'], a: 0, p: 1 }, d = JSON.parse(localStorage.getItem('who-what-hawa-v1')); delete d.set.kind; localStorage.setItem('who-what-hawa-v1', JSON.stringify(d)); return ['f' in G.show(q, 0), G.show(q, 0).h[0] !== '', 'f' in G.reveal(q), load().set.kind].join(); });
+    U.assert(old === 'false,true,false,both', 'a game from before the photos goes on: ' + old);
+    const got = await phone.evaluate(() => window.got), early = got.filter(x => x.ph !== 'done'), text = JSON.stringify(early);
+    U.assert(early.length > 5 && got.length > early.length && early.every(x => !('a' in x) && !('c' in x) && !('p' in x) && !('h' in x) && (x.ph === 'ready' ? !('f' in x) && !('o' in x) : x.f.every((id, i) => !!id === i <= x.clue))), 'no part before its time, and no answer before the round is over');
+    U.assert(![...pages].some(u => text.includes(u)) && !text.includes('wikimedia'), 'and never where a photo is from');
+    U.noErrors(errs); await Promise.all(both.map(p => p.context().close()));
   }
 };

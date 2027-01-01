@@ -135,7 +135,7 @@ module.exports = {
     // Anyone with the room code can send made-up game state on a public relay. A player's page must show it as text, if at all
     const raw = await laptop.evaluate(() => {
       const x = '"><u>x</u>', st = readState({ t: 'state', g: 'fact', ts: Date.now(), v: 'play', set: {}, players: [{ n: x, c: x, s: x, d: x }, { n: x }], q: { ph: 'done', k: x, t: x, who: x, why: x, pts: x, a: 1, ans: [{ i: 0, ok: 1, ms: x }] } }), d = document.createElement('div');
-      G.saw(st.q); if (localStorage.getItem('who-what-fact-seen').includes(x)) return ['kept'];
+      remember(st.q); if (localStorage.getItem('who-what-fact-seen').includes(x)) return ['kept'];
       d.innerHTML = G.tag(st) + G.open(st) + G.done(st); return [d.querySelectorAll('u').length, d.querySelector('.claim').textContent === x];
     });
     U.assert(raw.join() === '0,true', 'text from the network is shown as text, and not remembered');

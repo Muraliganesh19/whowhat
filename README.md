@@ -7,7 +7,7 @@ A comic-book styled site of party games for game night. The home page is a grid 
 - **Math Battle** (playable): everyone gets the same BODMAS sum, and the fastest correct answer wins the point. 1 to 12 players, or up to 6 around one screen.
 - **Fact or Fake** (playable): everyone sees the same claim and picks Fact or Fake. The simple, fun ones are worth 1 point. The hard ones come from the Scientist, the Expert, the Critic, the Historian and the Explorer, and are worth 2. 1 to 12 players, or up to 6 around one screen.
 - **Who Da Contri?** (playable): three pictures from one country, a famous person, a food and a famous thing. At first only the person is clear. Right on the person alone is worth 3 points, with the food 2, with all three 1, and a wrong pick costs 1. 1 to 12 players, or up to 6 around one screen.
-- **IPL HAWA** (playable): guess the cricketer from three clues, his IPL teams, what he does and what he is famous for. They come one by one, for 3, 2 and 1 points, and a wrong pick costs 1. 1 to 12 players, or up to 6 around one screen. A game by fans, not connected to the IPL or any team.
+- **IPL HAWA** (playable): guess the cricketer from three clues in words, his IPL teams, what he does and what he is famous for, or from his photo: only his eyes, then his lips, then his whole face. They come one by one, for 3, 2 and 1 points, and a wrong pick costs 1. 1 to 12 players, or up to 6 around one screen. A game by fans, not connected to the IPL, any team or any player.
 - **Coming soon** (placeholder cards only): Emoji Charades, Sketch Panic, Map Dash and Hum It.
 
 **Every game can be played three ways**
@@ -17,7 +17,7 @@ A comic-book styled site of party games for game night. The home page is a grid 
 
 Nobody has to host: the app runs the game, checks the answers and keeps score.
 
-Status as of December 2026: every playable game works end to end in all three ways, tested against local Cloudflare running the real room server, against the same-Wi-Fi server, and against local stand-in relays (see [Tests](#tests)). The Cloudflare setup is written and tested locally but not yet deployed: that needs a Cloudflare account and a GitHub repo (see [Deploying](#deploying)).
+Status as of January 2027: every playable game works end to end in all three ways, tested against local Cloudflare running the real room server, against the same-Wi-Fi server, and against local stand-in relays (see [Tests](#tests)). The site is deployed on Cloudflare (see [Deploying](#deploying)).
 
 ---
 
@@ -147,13 +147,18 @@ who-what/
 │   │   └── credits.html who took the photos (made by npm run photos)
 │   └── hawa/
 │       ├── index.html   IPL HAWA: markup, styles, drawings and script
-│       └── questions.js the cricketers, their teams, and how a game picks them
+│       ├── questions.js the cricketers, their teams, and how a game picks them
+│       ├── img/         the cricketers' photos, in three parts each (made by npm run photos)
+│       ├── photos.js    which parts are whose, and where each photo is from (made by npm run photos)
+│       └── credits.html where the photos are from (made by npm run photos)
 └── dev/                 local tools, never deployed
     ├── lib.js           static server for site/ + local MQTT relays (aedes)
     ├── dev.js           npm run dev
     ├── run-tests.js     npm test / npm run test:cf / npm run test:lan
-    ├── photos.mjs       npm run photos: gets the photos for Who Da Contri? from Wikimedia Commons
-    ├── photos.json      what it got, with licenses (made by npm run photos)
+    ├── photos.mjs       npm run photos: gets the photos for Who Da Contri? and IPL HAWA
+    ├── photos.json      what it got for Who Da Contri?, with licenses (made by npm run photos)
+    ├── faces.js         IPL HAWA: where each cricketer's photo is from, and where to cut it
+    ├── faces.json       what it got for IPL HAWA, with licenses (made by npm run photos)
     └── tests/
         ├── util.js
         ├── platform.js
@@ -339,12 +344,15 @@ Math Battle, Fact or Fake, Who Da Contri? and IPL HAWA take about 5 minutes, for
 
 **Late presses don't count.** A buzz or a pick in the first half second of a question was meant for the one before, and so was the rest of a quick row of clicks, such as the second half of a double click. An answer that has just come up can't be skipped for half a second either. Otherwise such a press could answer a question that nobody has read, skip an answer that nobody has seen, or start a new game over the final scores.
 
+**New questions come first.** Fact or Fake, Who Da Contri? and IPL HAWA pick from a list, and every device remembers what came up on its screen: the game screen and each player's own device. So whoever starts the next game, nothing they have already had comes back while there are new ones. Once a device has had them all, each is picked at random from the half that was had longest ago, so old games don't come back just as they were. Someone who wasn't there can still bring up a few that the others have had. The lists are kept in the browser, under `who-what-fact-seen`, `who-what-contri-seen` and `who-what-hawa-seen`. In the last two, a player's own device only learns which country or cricketer it was when the answer comes up, and remembers it then.
+
 **They share an engine,** `site/quick.js`, with `site/quick.css`: the setup screen, players, clock, rounds, scores, messages and player screens. A game's own page calls `quickGame({…})` with what is different about it, such as how to make the questions and draw them. The top of `quick.js` lists every field. The main choice is `race`:
 - **`race: true`** (Math Battle): the first right answer ends the question, and only the fastest player scores. Around one screen, players buzz before they answer.
 - **`race: false`** (Fact or Fake, Who Da Contri? and IPL HAWA): everyone who is right scores, and nobody sees who is right until the question is over. In Fact or Fake, `picks` are the two answers to choose from, and around one screen every player has a key or a button of their own for each.
 - **`clues: 3`** (Who Da Contri? and IPL HAWA), together with `race: false`: the clues of a question come one by one, `set.secs` apart. An earlier right answer scores more, and a wrong one costs a point. Around one screen, players buzz, as in a race.
+- **`kinds`** (IPL HAWA): one more thing to pick on the setup screen, with its label and choices. There it is **Guess from**: Clues, Photos or Both. The pick is `set.kind`. It is checked like the other settings when it comes over the network, and a game that was saved without it gets the one in `set`.
 
-**State:** `S = { v, view, mode, resume, room, hostKey, players:[{pid, name, color, dev, me, pts, best, right}], names, set:{n, level, secs}, g, saved }`, saved under `who-what-math-v1`, `who-what-fact-v1`, `who-what-contri-v1` or `who-what-hawa-v1`. `resume` is what **Continue** goes back to, and `names` are the ones typed for one screen. `g` is the game in play: `{ id, n, qs, i, ph, at, ans:[{pid, ms, ok}], due, win, hold, buzz, used, look, last }`, where `ph` goes ready → open → done, and with buzzers around one screen open → buzz → open … → done. With clues it also has `clue` (the latest one that is out, from 0) and `up` (when it came), and each answer has `w` (its points). Pausing a game, leaving it and reloading its page all swap a question that was on screen for a new one, because people have seen it. After two hours, the players are cleared.
+**State:** `S = { v, view, mode, resume, room, hostKey, players:[{pid, name, color, dev, me, pts, best, right}], names, set:{n, level, secs, kind}, g, saved }`, saved under `who-what-math-v1`, `who-what-fact-v1`, `who-what-contri-v1` or `who-what-hawa-v1`. `resume` is what **Continue** goes back to, and `names` are the ones typed for one screen. `g` is the game in play: `{ id, n, qs, i, ph, at, ans:[{pid, ms, ok}], due, win, hold, buzz, used, look, last }`, where `ph` goes ready → open → done, and with buzzers around one screen open → buzz → open … → done. With clues it also has `clue` (the latest one that is out, from 0) and `up` (when it came), and each answer has `w` (its points). Pausing a game, leaving it and reloading its page all swap a question that was on screen for a new one, because people have seen it. After two hours, the players are cleared.
 
 **One view for everyone:** `gameState()` builds what is sent to players, and the game screen draws itself from the same object. Players rebuild it field by field in `readState()`. The answer and what explains it are only in it once the question is over.
 
@@ -393,9 +401,7 @@ Everyone sees the same claim and picks **Fact** or **Fake**, and everyone who is
 - **A new topic** needs at least 4 facts and 4 fakes, and a name of at most 20 characters.
 - **A new character** needs at least 4 facts and 4 fakes, and a face in `WHO` in `site/fact/index.html`. The rules then name it as well. One of the pictures on the welcome screen shows the first five, and the test says that there are five.
 
-**Which ones a game gets:** `FACTS.make()` tosses a coin for every question, so counting facts and fakes doesn't help anyone. It only makes sure that each kind gets at least a fifth. It spreads the topics out and starts with statements this browser hasn't had yet.
-- **Every device remembers** what came up on its screen, under `who-what-fact-seen`: the game screen and each player's own device. So whoever starts the next game, nothing they have already had comes back. Someone who wasn't there can still bring up a few that the others have had.
-- **How long it lasts:** more than 30 mixed games of 10 before one comes back, over 20 simple ones or about 10 hard ones. After that, each is picked at random from the half that was had longest ago, so old games don't come back just as they were.
+**Which ones a game gets:** `FACTS.make()` tosses a coin for every question, so counting facts and fakes doesn't help anyone. It only makes sure that each kind gets at least a fifth. It spreads the topics out and starts with [statements this device hasn't had yet](#the-quick-games). That's enough for more than 30 mixed games of 10 before one comes back, over 20 simple ones or about 10 hard ones.
 
 ---
 
@@ -431,38 +437,51 @@ It gets the new photos from Wikimedia Commons, cuts them to size, and writes `si
 - **Mind what countries share.** The last list in a line has the countries that are never offered beside it, because one of the pictures could be from there too.
 - **Captions** have at most 45 characters. What comes after the first comma is left out where there is no room for it.
 
-**Which ones a game gets:** `COUNTRIES.make()` starts with countries this browser hasn't had yet, from different parts of the world. Those it has had are kept under `who-what-contri-seen`, so the same ones come back after four games of 10.
+**Which ones a game gets:** `COUNTRIES.make()` starts with [countries this device hasn't had yet](#the-quick-games), from different parts of the world. That's enough for four games of 10 before one comes back.
 
 ---
 
 ## IPL HAWA
 
-Guess the cricketer from three clues. It is one of [the quick games](#the-quick-games), and plays like Who Da Contri? with text in place of pictures. At first only his IPL teams are there, in order, as colored name tags. Then comes what he does and his country, and then what he is famous for.
+Guess the cricketer from three clues. It is one of [the quick games](#the-quick-games), and plays like Who Da Contri?. A round is in words, or it is a photo:
+- **In words:** at first only his IPL teams are there, in order, as colored name tags. Then comes what he does and his country, and then what he is famous for.
+- **A photo:** at first only his eyes are there. Then his lips too. Then his whole face takes their place.
 
 | Pick | Right | Wrong |
 |---|---|---|
-| Only his teams are there | 3 | -1 |
-| His teams, and what he does | 2 | -1 |
-| All three | 1 | -1 |
+| On the first clue: only his teams, or only his eyes | 3 | -1 |
+| On the second: what he does too, or his lips too | 2 | -1 |
+| On the third: all three, or his whole face | 1 | -1 |
 | None | 0 | |
 
 There are four names to choose from, and one try. Scores can go below zero.
 
-**Settings:** 5, 10 or 15 rounds, and 5, 10 or 15 seconds for each clue. In an Easy game the wrong names never played for any of his teams. In a Tricky one they all played for one of them, and if possible they do the same as he does. The **Next clue** button, the 7 seconds for the answer, playing on own devices and buzzing around one screen are the same as in [Who Da Contri?](#who-da-contri).
+**Settings:** 5, 10 or 15 rounds, and 5, 10 or 15 seconds for each clue. **Guess from** is Clues, Photos or Both (`set.kind`, which the engine calls `kinds`). A game of both takes turns, and asks in words for the cricketers who have no photo, so that the others are left for the photos. A game that was saved before there were photos has both. In an Easy game the wrong names never played for any of his teams. In a Tricky one they all played for one of them, and if possible they do the same as he does. The **Next clue** button, the 7 seconds for the answer, playing on own devices and buzzing around one screen are the same as in [Who Da Contri?](#who-da-contri).
 
-**Hidden clues stay hidden:** players' pages get a clue when it comes, not before, and the right name when the round is over. As in the other quick games, someone who reads the page's source can still find the answers.
+**Hidden clues stay hidden:** players' pages get a clue, or a part of the photo, when it comes, not before, and the right name when the round is over. The parts are files whose names say nothing. As in the other quick games, someone who reads the page's source can still find the answers.
 
-**A game by fans:** it isn't connected to the IPL or any team, and the setup screen says so. It has names, colors and facts only: no logos, no team shirts and no photos of players. "IPL" is a trademark, so think about the name again before promoting the site widely or making money from it.
+**The i on the photo:** with the answer, a small **i** at the corner of his face opens the page the photo is from, in a new tab. It isn't there earlier, because that page says who he is. Every page looks the address up in its own `photos.js`, so it never comes over the network. **Who took the photos**, under the settings, opens `credits.html`, which lists them all.
+
+**A game by fans:** it isn't connected to the IPL, any team or any player, and the setup screen says so. It has no logos. "IPL" is a trademark, so think about the name again before promoting the site widely or making money from it. A free license on a photo is about the photographer's rights, not the player's. That is fine for game nights, but get advice before making money with players' faces.
 
 **The cricketers** are in `site/hawa/questions.js`: 96 of them, one line each. The top of that file says what is in a line. To add one, add a line and run `npm test -- hawa hawa-one-screen`, which also checks that his clues fit on every screen.
 - **Teams** count when he has played a match for them. A team that changed its name is there once, under today's name. When he comes back to a team, it is there again.
 - **What he is famous for** has at most 62 characters, doesn't have his name in it, and is true for nobody else on the list. Give the season, so that it stays true: "in 2016", not "the most ever". Only friendly things, about his cricket.
 - **The wrong names** come from the teams, so there is no list of those. Two players with exactly the same teams are never offered together, because the first clue would be true for both.
+
+**The photos** are in `dev/faces.js`: one line for each cricketer who has one, 44 of the 96 now. The others only come up in words. The top of that file says what is in a line. After a change, run `npm run photos`, which fetches what is new, cuts it and writes `site/hawa/img`, `photos.js` and `credits.html`, and `dev/faces.json`. A photo is from one of two places:
+- **Wikimedia Commons**, in the public domain or under a CC0, CC BY, CC BY-SA or GODL-India license. GODL-India is the Indian government's open license. These only need the credit that the credits page gives. With any other license, the script stops.
+- **Anywhere else on the internet**, as `{url, page, by}`: the photo, the page it is on, and whose it is. Such a photo belongs to someone, so it is only for trying the game at home until they have said yes. Then add `ok:true`. `npm run photos` says who is still without a yes, and `npm run photos -- cleared` leaves those out. Run that one before the game goes online.
+
+Three parts are cut from a photo: his eyes and his lips, each 3 wide and 1 high, and his face, 4 wide and 5 high. A cut is `[x, y, width]`: its middle and how wide it is, in percent of the photo. As a start, the eyes are 0.9 times as wide as his face, the lips 0.8 times and the face 1.9 times, and wider when he holds his head at an angle. Then look at the three files and move the cuts until they fit.
+- **Look at every photo:** it is surely him, he looks at the camera, and nothing covers his eyes or his lips. The page of the photo has to say who he is.
+- **Nobody under 18** gets a photo.
+- **Photos are only cut and made smaller.** Nothing on a face is changed.
 - **Check every fact.** The teams, numbers and matches of the first 96 were checked against the match records of [Cricsheet](https://cricsheet.org/downloads/), and prices, awards and nicknames against news and reference sites.
 
 **After every season:** add the new teams of players who moved, check that what they are famous for is still true, add new players, and then change `UPTO`, which the setup screen shows. It says IPL 2026 now.
 
-**Which ones a game gets:** `CRICKETERS.make()` starts with players this browser hasn't had yet, and mixes batters, bowlers and the others. Those it has had are kept under `who-what-hawa-seen`, so the same ones come back after nine games of 10.
+**Which ones a game gets:** `CRICKETERS.make()` starts with [players this device hasn't had yet](#the-quick-games), and mixes batters, bowlers and the others. That's enough for nine games of 10 before one comes back.
 
 ---
 
@@ -668,10 +687,10 @@ To run only some of them, add their names: `npm test -- math wifi`.
 | `math-one-screen.js` | Math Battle around one screen: names, keys, buzzing by key and by tap, the covered sum, wrong and right answers, what was typed counting when the time runs out, everyone getting it wrong, a press that came too early, pausing, leaving and reloading, which all bring another sum, skipping, the final scores, and playing alone. With six players everything fits a small laptop window, a phone and a phone on its side, and no buzzer moves. A tap on Go doesn't press what comes in its place. It opens no connection. Hours later, nothing is left to go on with. |
 | `fact.js` | Every statement's length and punctuation, no doubles, and both facts and fakes in every group. How games pick them: the right share of hard ones, never nearly all facts or all fakes, topics spread out, nothing twice, new ones first, and no old game again just as it was. Then a whole game with someone who plays at the game screen, a phone and a laptop: taps and arrow keys, one try, a pick while the connection is down, 1 and 2 points, who said what, what a screen reader reads out, time running out, reloading a phone and the game screen, skipping, a player who is away for a moment and one who leaves while the others wait, a tie, playing again, and a full room of twelve in a small laptop's browser window. The claim isn't sent before its question starts, nor the answer, the reason and who is right before it is over, and text from the network stays text. On the room servers also: a device without a seat can't answer. |
 | `fact-one-screen.js` | Fact or Fake around one screen: six players with two keys each, all in sight in a small laptop's browser window, picking by key and by tap, once and in secret, a press that came too early or too late, a quick row of clicks that must not press the next button too, time running out, a pause and a reload that bring another statement, the final scores, and playing alone. Then one phone for four players, upright and sideways, where a finger that slides off a button picks nothing, and for six, who all press at once. On four sizes of phone, nobody has to scroll to their buttons or to how they did, not even under the longest statements. It opens no connection. |
-| `contri.js` | Every country has three photos that match the list, are sharp and small enough, have a free license and are on the credits page, and at least five countries that are easy to mix up with it. How games pick them: four different choices with the right one anywhere, none that share a clue, new ones first. Then a whole game with someone who plays at the game screen, a phone and a laptop: one clue after the other by the clock and by the button, 3, 2, 1, 0 and -1 points, one try, a score below zero, what a screen reader reads out, a pick while the connection is down, reloads, players who leave, a pause, playing again, and a full room of twelve on a small laptop and on a television. No picture is sent before its time, nor the answer and who is right before the round is over, and text from the network stays text. |
+| `contri.js` | Every country has three photos that match the list, are sharp and small enough, have a free license and are on the credits page, and at least five countries that are easy to mix up with it. How games pick them: four different choices with the right one anywhere, none that share a clue, new ones first, and no old game again just as it was. Then a whole game with someone who plays at the game screen, a phone and a laptop: one clue after the other by the clock and by the button, 3, 2, 1, 0 and -1 points, one try, a score below zero, what a screen reader reads out, a pick while the connection is down, reloads, players who leave, a pause, what each device remembers for the next game, playing again, and a full room of twelve on a small laptop and on a television. No picture is sent before its time, nor the answer and who is right before the round is over, and text from the network stays text. |
 | `contri-one-screen.js` | Who Da Contri? around one screen: buzzing by key and by tap, a wrong pick, which is crossed out, and then a right one, no pick in 5 seconds, the clues waiting for a buzz, everyone getting it wrong, a pause that brings another country, nobody buzzing, the final scores, and playing alone. With six players and the longest names everything fits a small laptop window, two sizes of phone and a phone on its side, and no buzzer moves. It opens no connection. |
-| `hawa.js` | Every cricketer has known teams, a role, something he alone is famous for that doesn't have his name in it, and enough wrong names at both levels. The text of each team tag is easy to read on its color. How games pick them: four different names with the right one anywhere, never two with the same teams, the levels, new ones first. Then a whole game with someone who plays at the game screen, a phone and a laptop, with the same checks as `contri.js`: no clue is sent before its time, nor the answer before the round is over, and only real teams get a tag. |
-| `hawa-one-screen.js` | IPL HAWA around one screen, with the same checks as `contri-one-screen.js`. Also, with six players on a small laptop, two sizes of phone and a phone on its side, no text is cut off in the clues of any cricketer on the list. |
+| `hawa.js` | Every cricketer has known teams, a role, something he alone is famous for that doesn't have his name in it, and enough wrong names at both levels. The text of each team tag is easy to read on its color. How games pick them: four different names with the right one anywhere, never two with the same teams, the levels, new ones first, and no old game again just as it was. Then a whole game with someone who plays at the game screen, a phone and a laptop, with the same checks as `contri.js`: no clue is sent before its time, nor the answer before the round is over, and only real teams get a tag. The photos: each is from a named page, has a free license or a named owner, three parts of the right shape and size, and a line on the credits page. How games pick them by **Guess from**. Then a game with photos on a game screen and a phone: his eyes, his lips and his face come one by one, no part is sent early and never where a photo is from, the i button is only there with the answer and opens the photo's page, a reload brings another photo, a game from before the photos goes on, and made-up parts are dropped. |
+| `hawa-one-screen.js` | IPL HAWA around one screen, with the same checks as `contri-one-screen.js`. Also, with six players on a small laptop, two sizes of phone and a phone on its side, no text is cut off in the clues of any cricketer on the list. In the same windows with photos: the parts and the i button are in sight and large enough, nothing moves when a part comes, and every photo on the list shows. |
 | `wifi.js` | Own devices on one Wi-Fi, with everything outside the network blocked: the link has this computer's address, players join by link and by typing the address and code, and two tabs of one browser are two players. A phone that loses its connection notices, and comes back to its seat. When the server stops in the middle of a game, every game waits for it and goes on by itself. An address that someone typed is refused when it's wrong, and otherwise used from then on, also when the server would guess another one. When an old one no longer answers, what someone is typing in its place stays. A page from a plain file server uses the rooms of the same-Wi-Fi server next to it. |
 | `regressions.js` | Things that went wrong once or easily could: a save from Trivia Night keeps its players, keys and clocks, in a new room, a saved game whose questions or genre are gone starts over with the same players, Setup comes back to the same question, a reload in the middle of an answer doesn't stop the game, taking teams away while one of them is answering doesn't either, buzz keys never clash, with each other or with the numbers that pick an answer, a double click on **Continue the game** doesn't buzz, only the first of two buzzes counts, the choices, the scores and the clock all fit on a phone's bar, the newest clue, the choices, the bonus question and the answer are in sight on a phone, also when it is the one screen for everyone, upright or on its side, a finger that scrolls over a choice doesn't pick it, players are told when the game screen is gone, score cards stay compact, and the home screen never scrolls sideways from 320 to 1920 px |
 | `room-rules.js` (the two room servers) | One scripted exchange, message by message, that must go the same way on Cloudflare and on the same-Wi-Fi server: joining, leaving, what is rebuilt and what is dropped, values that aren't what they should be, floods, a host key that doesn't match, and catching up after a quiet spell |
@@ -730,7 +749,8 @@ The site has no secrets. The only secret is the Cloudflare API token, kept in Gi
 - **Math Battle rewards the fastest player, not the fastest connection:** times come from each player's own screen, within limits. The game always makes new sums, so there is no question list to learn.
 - **Fact or Fake comes with its statements:** its card used to promise a game where players write their own fakes. Ready-made ones are quicker to play and work for any number of players, also for one. Everyone who is right scores, so slow readers aren't left behind.
 - **Who Da Contri? has real photos with free licenses** (December 2026), from Wikimedia Commons, with a credits page. They are in the project, so same-Wi-Fi play works without the internet. They are only cut and made smaller. Everyone who is right scores, because the clock already rewards who is early.
-- **IPL HAWA has text and team colors only** (December 2026): logos and photos of players belong to others, and three clues in text also work on any phone. The wrong names come from the teams, so nobody has to keep lists of them.
+- **IPL HAWA began with text and team colors only** (December 2026): logos and photos of players belong to others, and three clues in text also work on any phone. The wrong names come from the teams, so nobody has to keep lists of them.
+- **IPL HAWA shows photos too** (January 2027): his eyes, then his lips, then his face. The photos are free ones from Wikimedia Commons, and only 44 of the 96 cricketers have a good one, so a game of both asks for the others in words. A photo from elsewhere goes online only after its owner has said yes. The i that leads to a photo's page waits for the answer, because that page gives him away.
 - **Text and emoji only in Cinephile:** no movie frames, posters or photos, for copyright reasons.
 
 ---

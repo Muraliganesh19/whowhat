@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IPL HAWA · Who What</title>
-<meta name="description" content="Guess the cricketer from three clues: his IPL teams, what he does, and what he is famous for. They come one by one. Name him early for more points. A fan-made game.">
+<meta name="description" content="Guess the cricketer from three clues, or from a photo that shows only his eyes, then his lips, then his whole face. Name him early for more points. A fan-made game.">
 <link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="../shared.css">
 <link rel="stylesheet" href="../quick.css">
@@ -48,6 +48,9 @@
 @media(max-width:600px){.c4 .cl{grid-template-columns:16px minmax(0,1fr) auto 34px;gap:7px;padding:5px 10px 5px 7px}.c4 i{width:16px;height:16px}.c4 small{font-size:12.5px}}
 .c4 .ok{background:#d4f6e1}.c4 .no{background:#ffe1dd}
 @keyframes crow{0%,3%{opacity:0;transform:translateX(-40px)}9%,88%{opacity:1;transform:none}94%,100%{opacity:0}}
+.c5{gap:4%!important}
+.c5 .dp{height:min(64cqh,33cqw);aspect-ratio:4/5;flex:none}
+.c5 .dp b{position:absolute;left:5px;top:5px;background:var(--yel);color:#000;border:2px solid #000;border-radius:8px;padding:0 .3em;font:400 min(clamp(16px,1.9vw,28px),11cqh)/1.25 var(--d)}
 
 /* the three clues, one under the other. .shot is the room there is for them. Each has its place from the start, so nothing moves when one comes.
    The size of the text follows from that room as well: --u is one line of a clue */
@@ -78,9 +81,23 @@
 .teams:has(>:nth-child(5)) small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}      /* five or six long names don't fit on one line */
 @container (max-width:420px){.clue:nth-child(2) p{font-stretch:84%}}      /* “Wicketkeeper-batter, New Zealand” on one line */
 @container (max-height:150px){.clue h3{display:none}.clue.off p{font-size:1.1em}.clues{--u:clamp(12.5px,min(12cqh,4cqw),20px);gap:4px}.clue{border-width:2px}.clue>b{border-right-width:2px}.teams:has(>:nth-child(5)){font-size:.8em;row-gap:1px}.tm{padding-block:0;border-width:1.5px}}
+/* a photo round: his eyes and then his lips, each in the row of a clue, and at last his whole face in their place. A part is shown whole, and the
+   row around it stays dark. The i at the corner of his face, which is only there with the answer, opens the page the photo is from */
+.shot:has(.ph){height:min(100vh - var(--off,440px),88cqw,430px)}
+.clues.ph{grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto}
+.clues.ph:has(.whole){display:block}
+.clues.ph .clue:nth-child(3)>div{padding-block:.3em}
+.band{position:relative;margin:0;align-self:stretch;min-width:0;background:#17131f}
+.band img,.whole img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.clue.new .band img,.whole.new img{animation:cshow .45s}
+.whole{position:relative;height:100%;aspect-ratio:4/5;max-width:100%;margin:0 auto;border:3px solid #000;border-radius:10px;overflow:hidden;background:#17131f}
+.whole .src{position:absolute;right:6px;top:6px;width:30px;height:30px;display:grid;place-items:center;border:2px solid #000;border-radius:50%;background:#fff;color:#111;box-shadow:0 2px 0 #000;font:italic 700 18px/1 Georgia,'Times New Roman',serif;text-decoration:none}
+.whole .src::after{content:'';position:absolute;inset:-8px}      /* a finger needs more than 30 pixels */
+.whole .src:hover,.whole .src:focus-visible{background:var(--yel)}
+@container (max-height:150px){.clues.ph{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}.clues.ph .clue:nth-child(3){display:none}.whole{border-width:2px}.whole .src{right:3px;top:3px;width:24px;height:24px;font-size:15px}}      /* no room to say that his face comes last */
 .ans{text-align:center;margin:0 0 clamp(8px,1vw,14px)!important;font-size:clamp(30px,min(4.4vw,7vh),68px);line-height:1;color:#111}
 .ans b{font-weight:400;color:#d81200}
-@media(prefers-reduced-motion:reduce){.clue.new>div{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.clue.new>div,.clue.new .band img,.whole.new img{animation:none!important}}
 
 /* the four names */
 .pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1vw,14px);width:100%}
@@ -215,15 +232,22 @@
 <script src="../shared.js"></script>
 <script src="../quick.js"></script>
 <script src="questions.js"></script>
+<script src="photos.js"></script>
 <script>
 'use strict';   // keeps the functions below inside this block, so they can't replace the ones with the same names in quick.js
 /* What makes this quick game IPL HAWA. The lobby, players, clock, scores and messages are in quick.js, which also explains these names.
-   A question is {c: the cricketer, opts: four names, a: which of them is right}. Players get:
+   A question is {c: the cricketer, opts: four names, a: which of them is right, p: 1 when it shows his photo}. Players get:
    o  the four names
-   h  the three clues: his teams ('MI GT MI'), what he does, and what he is famous for. One that hasn't come yet is '' */
+   h  the three clues: his teams ('MI GT MI'), what he does, and what he is famous for. One that hasn't come yet is ''
+   f  in a photo round, the three parts of his photo in img/: his eyes, his lips and his face. One that hasn't come yet is ''.
+      Their names say nothing, and where a photo is from is looked up here, in photos.js, so nothing about him is sent early */
 {
 const LEVELS={easy:'Easy', tricky:'Tricky'}, ANSWER_MS=5000, {TEAMS}=CRICKETERS;
 const KINDS=['His IPL teams, in order','What he does','Famous for'], HIDDEN=['His teams?','What does he do?','Famous for?'];
+const FACES=typeof PHOTOS==='undefined' ? {} : PHOTOS, HAS=Object.keys(FACES).filter(n=>CRICKETERS.find(n)), PART=/^[0-9a-f]{10}$/;
+const FROM=new Map(Object.values(FACES).filter(p=>/^https:\/\//.test(p[1])).map(p=>[p[0][2],p[1]]));      // the page each face is from
+const PARTS=['His eyes','His lips','His whole face'];
+const face=q=>q.p ? FACES[q.c] : null;    // his photo, in a photo round. A game that was saved before his photo left the list goes on in words
 const worthNow=q=>3-q.clue;
 const hints=q=>{ const x=CRICKETERS.find(q.c); return [x.teams.join(' '), CRICKETERS.what(x), x.fame]; };
 const teamsOf=h=>h.split(' ').filter(t=>Object.hasOwn(TEAMS,t));        // of what came over the network, only real teams
@@ -233,9 +257,21 @@ const tags=(list,full=true)=>`<ol class="teams">${list.map(t=>`<li><span class="
 let last='';                              // the clue that was drawn last. A clue only moves into view when it is new, not whenever the page is drawn again
 function clues(st){
   const q=st.q, key=q.k+q.clue, fresh=key!==last && q.ph==='open'; last=key;
+  if (q.f) return photo(q,fresh);
   return `<div class="shot"><div class="clues">${KINDS.map((t,i)=>{
     const h=q.h[i], on=h!=='';
     return `<section class="clue${on?'':' off'}${fresh && on && i===q.clue?' new':''}"><b aria-hidden="true">+${3-i}</b><div>${on?`<h3>${t}</h3>${i?`<p>${esc(h)}</p>`:tags(teamsOf(h))}`:`<p>${HIDDEN[i]}</p>`}</div></section>`; }).join('')}</div></div>`;
+}
+function photo(q,fresh){
+  const all=q.f[2], done=q.ph==='done', to=done && FROM.get(all);
+  if (all) return `<div class="shot"><div class="clues ph"><figure class="whole${fresh?' new':''}"><img src="img/${all}.webp" alt="${done?esc(q.o[q.a]||''):PARTS[2]}" decoding="sync">${to?`<a class="src" href="${esc(to)}" target="_blank" rel="noopener" title="Where this photo is from" aria-label="Where this photo is from">i</a>`:''}</figure></div></div>`;
+  return `<div class="shot"><div class="clues ph">${PARTS.map((t,i)=>{
+    const id=q.f[i];
+    return `<section class="clue${id?'':' off'}${fresh && id && i===q.clue?' new':''}"><b aria-hidden="true">+${3-i}</b>${id?`<figure class="band"><img src="img/${id}.webp" alt="${t}" decoding="sync"></figure>`:`<div><p>${t}?</p></div>`}</section>`; }).join('')}</div></div>`;
+}
+const early=new Set();
+function fetchSoon(){                     // the game screen gets the photos of this round and the next one before they are needed
+  for (const q of S.g.qs.slice(S.g.i,S.g.i+2)) for (const id of (face(q)||[[]])[0]) if (!early.has(id)){ early.add(id); new Image().src=`img/${id}.webp`; }
 }
 
 /* ---------- the four names ----------
@@ -248,7 +284,10 @@ function pad(){
   const off=!canType(), mine=PHONE && IN.k===q.k ? IN.a : null;          // not on the game screen, which may be the one that everybody looks at
   return `<div class="pad" role="group" aria-label="Which cricketer?">${q.o.map((n,i)=>tried.includes(i)?`<span class="out">${esc(n)}</span>`:`<button data-d="${i}" aria-pressed="${mine===i}"${off?' disabled':''}><kbd>${i+1}</kbd>${esc(n)}</button>`).join('')}</div>`;
 }
-const open=st=>`<div class="round">${clues(st)}</div>${!PHONE && own() && V.me<0 ? pad() : ''}`;
+function open(st){
+  if (!PHONE) fetchSoon();
+  return `<div class="round">${clues(st)}</div>${!PHONE && own() && V.me<0 ? pad() : ''}`;
+}
 function verdict(st,me,a){
   const q=st.q;
   if (q.ph==='open') return a ? ['','Locked in! Waiting for the others…'] : IN.sent && IN.k===q.k ? ['','Answer sent…'] : null;
@@ -266,11 +305,6 @@ function answer(st){
   return `<div class="round"><h2 class="ans">It’s <b>${esc(q.o[q.a]||'')}</b>!</h2>${clues(st)}</div>${st.players.length>1 && (PHONE || own())?votes(st):''}`;            // around one screen, the players' cards show who was right
 }
 
-/* ---------- which cricketers this device has already had, oldest first ---------- */
-const SEEN='who-what-hawa-seen';
-const seen=()=>{ try { const a=JSON.parse(localStorage.getItem(SEEN)); return Array.isArray(a)?a:[]; } catch(e){ return []; } };
-function had(L){ const t=L.map(q=>q.c); try { localStorage.setItem(SEEN,JSON.stringify([...seen().filter(x=>!t.includes(x)),...t])); } catch(e){} return L; }
-
 /* ---------- drawn pictures, for the poster and the reel ---------- */
 const G4='stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
 const DRAWN=[
@@ -282,6 +316,9 @@ const DRAWN=[
   `<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 0h160v120H0z" fill="#9adcf5"/><path d="M0 96h160v24H0z" fill="#58b368"/><path d="M34 120l16-24h60l16 24z" fill="#e2c58f"/><g ${G4} fill="#ffd60a"><path d="M52 40h10v64H52zM75 40h10v64H75z"/><path d="M98 40h10v64H98z" transform="rotate(16 103 104)"/><path d="M50 20h22v7H50z" transform="rotate(-24 61 23)"/><path d="M90 14h22v7H90z" transform="rotate(28 101 17)"/></g></svg>`
 ];
 const card=i=>`<div class="dp">${DRAWN[i]}</div>`;
+// a made-up face, of which only the rows in show are to be seen: 0 his eyes, 1 his lips. Without show, all of it
+const HIDE='fill="#241d33"', COVER=[`<path d="M0 0h120v53H0zM0 77h120v73H0z" ${HIDE}/>`, `<path d="M0 0h120v53H0zM0 77h120v9H0zM0 102h120v48H0z" ${HIDE}/>`, ''];
+const drawnFace=k=>`<div class="dp"><svg viewBox="0 0 120 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 0h120v150H0z" fill="#8fd3ff"/><g ${G4}><path d="M12 154c0-30 18-38 48-38s48 8 48 38z" fill="#ff8226"/><path d="M48 100h24v18q-12 10-24 0z" fill="#e9b98d"/><path d="M27 66q-8 0-6 10t9 8M93 66q8 0 6 10t-9 8" fill="#e9b98d"/><path d="M29 62c0-24 12-36 31-36s31 12 31 36c0 28-14 46-31 46S29 90 29 62z" fill="#f2c79c"/><path d="M28 62C22 32 40 18 62 20c20 2 32 16 30 42-5-14-12-20-30-20S34 48 28 62z" fill="#1b2440"/></g><g fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round"><path d="M40 57q8-5 15 0M65 57q7-5 15 0"/><path d="M60 68v13q-4 3-7 0"/></g><g stroke="#000" stroke-width="3"><ellipse cx="47" cy="66" rx="7" ry="5.5" fill="#fff"/><ellipse cx="73" cy="66" rx="7" ry="5.5" fill="#fff"/><circle cx="48" cy="66" r="2.6" fill="#000"/><circle cx="74" cy="66" r="2.6" fill="#000"/><path d="M45 92q15 12 30 0q-15 4-30 0z" fill="#d9625a" stroke-linejoin="round"/></g>${COVER[k]}</svg><b>+${3-k}</b></div>`;
 
 function demoSlides(){
   const bar=(n,t,h,c,k)=>`<div style="--h:${h}%;--tc:${c};--w:${(k*.3).toFixed(1)}s"><b>${n}</b>${t}</div>`;
@@ -291,40 +328,44 @@ function demoSlides(){
       `<div class="sc c1">${card(0)}${card(1)}${card(2)}${burst('Howzat!','#1fa857')}</div>`],
     ['One clue at a time','At first you only see his teams. Pick a name, or wait: what he does comes next, then what he is famous for.',
       `<div class="sc c2"><div class="cr">${tags(['MI','GT','MI'],false)}</div><div class="cr">All-rounder, India<i>What does he do?</i></div><div class="cr">Captained a brand-new team to the title, in 2022<i>Famous for?</i></div></div>`],
-    ['Early is worth more','Right on his teams alone is 3 points, then 2, then 1. A wrong pick costs a point, so don’t just guess.',
-      `<div class="sc c3">${bar('+3','Teams',88,'#ffd60a',0)}${bar('+2','and role',66,'#6fe0a0',1)}${bar('+1','All three',46,'#8fd3ff',2)}${bar('−1','Wrong',34,'#ff8a80',3)}</div>`],
+    ['Or from his photo','First you only see his eyes. Then his lips. And at last his whole face.',
+      `<div class="sc c5">${drawnFace(0)}${drawnFace(1)}${drawnFace(2)}</div>`],
+    ['Early is worth more','Right on the first clue is 3 points, then 2, then 1. A wrong pick costs a point, so don’t just guess.',
+      `<div class="sc c3">${bar('+3','First clue',88,'#ffd60a',0)}${bar('+2','Second',66,'#6fe0a0',1)}${bar('+1','Third',46,'#8fd3ff',2)}${bar('−1','Wrong',34,'#ff8a80',3)}</div>`],
     ['Know him, or wait?','You get one try in each round. Play 5, 10 or 15 rounds, easy or tricky.',
       `<div class="sc c4">${row('#2f8bff','Asha','on the teams','+3',0)}${row('#25c06a','Ravi','on the role','+2',1)}${row('#ffb000','Mei','too soon','−1',2)}</div>`]
   ];
 }
 const ART=`<div class="fan" aria-hidden="true">${card(0)}${card(1)}${card(2)}</div>`;
 const NOTES={easy:'Easy: the wrong names never played for any of his teams.', tricky:'Tricky: the wrong names all played for one of his teams too.'};
-const CLUES='There are three clues about one IPL player. At first you only see his teams, in order. What he does comes next, and then what he is famous for.';
-const POINTS='Right with only his teams showing: 3 points. With what he does too: 2 points. With all three: 1 point.';
+const CLUES='Each round is about one IPL player, and has three clues that come one by one. In words: his teams, what he does, and what he is famous for. In a photo: his eyes, his lips, and then his whole face.';
+const POINTS='Right on the first clue: 3 points. On the second: 2 points. On the third: 1 point.';
 quickGame({
   id:'hawa', name:'IPL HAWA', save:'who-what-hawa-v1', one:'round', many:'Rounds',
-  counts:[5,10,15], clocks:[5,10,15], levels:LEVELS, set:{n:10, level:'easy', secs:10},
+  counts:[5,10,15], clocks:[5,10,15], levels:LEVELS, kinds:{label:'Guess from', vals:{clues:'Clues', photos:'Photos', both:'Both'}}, set:{n:10, kind:'both', level:'easy', secs:10},
   slides:demoSlides(), art:ART,
-  about:{own:'Guess the cricketer from three clues: his IPL teams, what he does, and what he is famous for. The sooner you know him, the more you score.',
-    one:'Guess the cricketer from three clues: his IPL teams, what he does, and what he is famous for. Buzz when you know him. The sooner, the better.'},
+  about:{own:'Guess the cricketer from three clues, or from his eyes, his lips and then his face. The sooner you know him, the more you score.',
+    one:'Guess the cricketer from three clues, or from his eyes, his lips and then his face. Buzz when you know him. The sooner, the better.'},
   rules:{own:[CLUES,'Pick one of the four names now, or wait for the next clue. You get one try, and your pick stays secret until the round is over.',POINTS,'A wrong pick costs 1 point. No pick is 0 points. Everyone who is right scores.'],
     one:[CLUES,`Know him? ${TOUCH?'Tap your name':'Press your key, or tap your name'}. Then you have ${ANSWER_MS/1000} seconds to pick him from the four.`,POINTS,'Wrong, or no pick in time: you lose 1 point and sit that round out, and the others go on.']},
   tip:'Everyone plays for themselves. The sooner you’re right, the more you score.',
-  note:set=>`${NOTES[set.level]} Teams are up to ${CRICKETERS.UPTO}, with today’s team names. A game by fans, not connected to the IPL or any team.`,
+  note:set=>`${NOTES[set.level]} ${set.kind==='photos'?'':`Teams are up to ${CRICKETERS.UPTO}, with today’s team names. `}A game by fans, not connected to the IPL, any team or any player.${set.kind==='clues'?'':' <a href="credits.html" target="_blank" rel="noopener">Who took the photos</a>'}`,
   race:false, clues:3, answerMs:ANSWER_MS, ask:'pick the cricketer', word:(st,a)=>st.q.o[a], showMs:7000, under:true,
-  make:set=>had(CRICKETERS.make(set.n,set.level,seen())),
-  swap:(q,qs,set)=>had([CRICKETERS.swap(qs,set.level,seen())])[0],
-  show:(q,clue)=>({o:q.opts, h:hints(q).map((x,i)=>i<=clue?x:'')}),
-  reveal:q=>({h:hints(q)}),
-  read:(q,N,T)=>{ const L=(a,n,len)=>Array.from({length:n},(_,i)=>T(Array.isArray(a)?a[i]:'',len)); return {o:L(q.o,4,30), h:L(q.h,3,70)}; },
+  make:(set,seen)=>CRICKETERS.make(set.n,set.level,seen,set.kind,HAS), swap:(q,qs,set,seen)=>CRICKETERS.swap(qs,set.level,seen,set.kind==='clues'?[]:HAS,!!face(q)),
+  mark:(q,whole)=>{ const c=whole ? whole.c : q.ph==='done' && q.o[q.a]; return CRICKETERS.find(c) && c; },      // players only know which cricketer it was once the answer is out
+  show:(q,clue)=>{ const f=face(q); return f ? {o:q.opts, f:f[0].map((id,i)=>i<=clue?id:'')} : {o:q.opts, h:hints(q).map((x,i)=>i<=clue?x:'')}; },
+  reveal:q=>face(q) ? {f:face(q)[0]} : {h:hints(q)},
+  read:(q,N,T)=>{ const L=(a,n,len)=>Array.from({length:n},(_,i)=>T(Array.isArray(a)?a[i]:'',len)); return {o:L(q.o,4,30), h:L(q.h,3,70), f:Array.isArray(q.f) ? L(q.f,3,10).map(x=>PART.test(x)?x:'') : null}; },
   tag:st=>st.q.ph==='open' || st.q.ph==='buzz' ? `<span class="tag pro">★ ${plural(worthNow(st.q),'point')}</span>` : `<span class="tag">${LEVELS[st.set.level]}</span>`,
   open, done:answer, verdict, pad,
   press:d=>send(Number(d)),
   key:k=>({1:'0', 2:'1', 3:'2', 4:'3'})[k]||'',
   stat:p=>p.r+' right',
   aloud:(st,me)=>{ const q=st.q, names=q.o && q.o.join(', ').replace(/, (?=[^,]*$)/,' or ');
-    if (q.ph==='done') return `${me>=0?verdict(st,me,q.ans.find(x=>x.i===me))[1].replace(/\w$/,'$&.')+' ':''}It’s ${q.o[q.a]}. ${q.h[1]}. ${q.h[2]}.`;
-    return q.ph==='open' ? `${q.clue ? `${q.h[q.clue]}.` : `Round ${q.i+1}. ${names}? His teams: ${teamsOf(q.h[0]).map(t=>TEAMS[t][0]).join(', then ')}.`} ${plural(worthNow(q),'point')}.` : ''; }
+    if (q.ph==='done') return `${me>=0?verdict(st,me,q.ans.find(x=>x.i===me))[1].replace(/\w$/,'$&.')+' ':''}It’s ${q.o[q.a]}.${q.f?'':` ${q.h[1]}. ${q.h[2]}.`}`;
+    if (q.ph!=='open') return '';
+    const clue=q.f ? ['A photo of his eyes','His lips too','His whole face'][q.clue] : q.clue ? q.h[q.clue] : `His teams: ${teamsOf(q.h[0]).map(t=>TEAMS[t][0]).join(', then ')}`;
+    return `${q.clue?'':`Round ${q.i+1}. ${names}? `}${clue}. ${plural(worthNow(q),'point')}.`; }
 });
 }
 </script>
