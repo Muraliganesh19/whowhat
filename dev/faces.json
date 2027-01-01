@@ -1,4 +1,19 @@
 {
+ "2006035975": {
+  "name": "David Warner",
+  "part": 0,
+  "file": "David Warner.jpg",
+  "cut": [
+   34,
+   32.3,
+   27.2
+  ],
+  "by": "YellowMonkey/Blnguyen",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:David_Warner.jpg",
+  "w": 357
+ },
  "765a92387c": {
   "name": "Virat Kohli",
   "part": 0,
@@ -403,6 +418,51 @@
   "licUrl": "https://creativecommons.org/licenses/by/3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Suresh_Raina_grace_the_%27Salaam_Sachin%27_conclave.jpg",
   "w": 403
+ },
+ "54c9a095ec": {
+  "name": "Ambati Rayudu",
+  "part": 0,
+  "file": "Ambati Rayudu.jpg",
+  "cut": [
+   47,
+   22.4,
+   23
+  ],
+  "by": "Dee03",
+  "lic": "CC BY-SA 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ambati_Rayudu.jpg",
+  "w": 111
+ },
+ "0d7d13487c": {
+  "name": "Ambati Rayudu",
+  "part": 1,
+  "file": "Ambati Rayudu.jpg",
+  "cut": [
+   46.7,
+   36.2,
+   21.3
+  ],
+  "by": "Dee03",
+  "lic": "CC BY-SA 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ambati_Rayudu.jpg",
+  "w": 103
+ },
+ "d89756e81e": {
+  "name": "Ambati Rayudu",
+  "part": 2,
+  "file": "Ambati Rayudu.jpg",
+  "cut": [
+   46.7,
+   30.7,
+   50.6
+  ],
+  "by": "Dee03",
+  "lic": "CC BY-SA 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ambati_Rayudu.jpg",
+  "w": 244
  },
  "af11de9e6c": {
   "name": "Sanju Samson",
@@ -1259,6 +1319,96 @@
   "page": "https://commons.wikimedia.org/wiki/File:Yashasvi_Jaiswal_in_PMO_New_Delhi.jpg",
   "w": 345
  },
+ "e515e080d2": {
+  "name": "Prithvi Shaw",
+  "part": 0,
+  "file": "Prithvi shaw.png",
+  "cut": [
+   40.3,
+   41.4,
+   36.9
+  ],
+  "by": "CRICKETNEXT",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Prithvi_shaw.png",
+  "w": 182
+ },
+ "2e57acc8fa": {
+  "name": "Prithvi Shaw",
+  "part": 1,
+  "file": "Prithvi shaw.png",
+  "cut": [
+   41.3,
+   63.6,
+   31.3
+  ],
+  "by": "CRICKETNEXT",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Prithvi_shaw.png",
+  "w": 154
+ },
+ "69373b6b09": {
+  "name": "Prithvi Shaw",
+  "part": 2,
+  "file": "Prithvi shaw.png",
+  "cut": [
+   49.2,
+   48,
+   76.3
+  ],
+  "by": "CRICKETNEXT",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Prithvi_shaw.png",
+  "w": 377
+ },
+ "46f1b3525d": {
+  "name": "Sachin Tendulkar",
+  "part": 0,
+  "file": "SachinTendulkar4.jpg",
+  "cut": [
+   42.2,
+   25.7,
+   38.4
+  ],
+  "by": "Bollywood Hungama",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:SachinTendulkar4.jpg",
+  "w": 224
+ },
+ "ea29e15529": {
+  "name": "Sachin Tendulkar",
+  "part": 1,
+  "file": "SachinTendulkar4.jpg",
+  "cut": [
+   44.6,
+   39.1,
+   32.5
+  ],
+  "by": "Bollywood Hungama",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:SachinTendulkar4.jpg",
+  "w": 190
+ },
+ "821a9a3a3b": {
+  "name": "Sachin Tendulkar",
+  "part": 2,
+  "file": "SachinTendulkar4.jpg",
+  "cut": [
+   45.6,
+   32.6,
+   66.1
+  ],
+  "by": "Bollywood Hungama",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:SachinTendulkar4.jpg",
+  "w": 386
+ },
  "44fac9402d": {
   "name": "Rahul Dravid",
   "part": 0,
@@ -1303,6 +1453,96 @@
   "licUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
   "page": "https://commons.wikimedia.org/wiki/File:Rahul_Dravid_in_2024.jpg",
   "w": 430
+ },
+ "aff8cf3c69": {
+  "name": "Sourav Ganguly",
+  "part": 0,
+  "file": "Sourav Ganguly closeup.jpg",
+  "cut": [
+   53.3,
+   17.6,
+   18.7
+  ],
+  "by": "Bollywood Hungama",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Sourav_Ganguly_closeup.jpg",
+  "w": 103
+ },
+ "9ded9714b9": {
+  "name": "Sourav Ganguly",
+  "part": 1,
+  "file": "Sourav Ganguly closeup.jpg",
+  "cut": [
+   52.7,
+   25.4,
+   18.7
+  ],
+  "by": "Bollywood Hungama",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Sourav_Ganguly_closeup.jpg",
+  "w": 103
+ },
+ "42e22970b1": {
+  "name": "Sourav Ganguly",
+  "part": 2,
+  "file": "Sourav Ganguly closeup.jpg",
+  "cut": [
+   52.8,
+   19.8,
+   44.4
+  ],
+  "by": "Bollywood Hungama",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Sourav_Ganguly_closeup.jpg",
+  "w": 245
+ },
+ "b4cc64251d": {
+  "name": "Anil Kumble",
+  "part": 0,
+  "file": "Former cricketer Anil Kumble meets PM Modi.jpg",
+  "cut": [
+   24.6,
+   17.5,
+   10
+  ],
+  "by": "Prime Minister's Office, Government of India",
+  "lic": "GODL-India",
+  "licUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+  "page": "https://commons.wikimedia.org/wiki/File:Former_cricketer_Anil_Kumble_meets_PM_Modi.jpg",
+  "w": 192
+ },
+ "ac71d12317": {
+  "name": "Anil Kumble",
+  "part": 1,
+  "file": "Former cricketer Anil Kumble meets PM Modi.jpg",
+  "cut": [
+   24.8,
+   22.6,
+   8.5
+  ],
+  "by": "Prime Minister's Office, Government of India",
+  "lic": "GODL-India",
+  "licUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+  "page": "https://commons.wikimedia.org/wiki/File:Former_cricketer_Anil_Kumble_meets_PM_Modi.jpg",
+  "w": 163
+ },
+ "084e8469a5": {
+  "name": "Anil Kumble",
+  "part": 2,
+  "file": "Former cricketer Anil Kumble meets PM Modi.jpg",
+  "cut": [
+   23.5,
+   19.1,
+   20.7
+  ],
+  "by": "Prime Minister's Office, Government of India",
+  "lic": "GODL-India",
+  "licUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+  "page": "https://commons.wikimedia.org/wiki/File:Former_cricketer_Anil_Kumble_meets_PM_Modi.jpg",
+  "w": 397
  },
  "27818ab1a4": {
   "name": "Venkatesh Iyer",
@@ -1349,6 +1589,96 @@
   "page": "https://commons.wikimedia.org/wiki/File:Venkatesh_Iyer.png",
   "w": 384
  },
+ "bd4c393416": {
+  "name": "Pragyan Ojha",
+  "part": 0,
+  "file": "Pragyan Ojha.jpg",
+  "cut": [
+   45.2,
+   33,
+   44.6
+  ],
+  "by": "Dee03",
+  "lic": "CC BY-SA 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Pragyan_Ojha.jpg",
+  "w": 270
+ },
+ "28c58905c2": {
+  "name": "Pragyan Ojha",
+  "part": 1,
+  "file": "Pragyan Ojha.jpg",
+  "cut": [
+   46.4,
+   48.4,
+   37.8
+  ],
+  "by": "Dee03",
+  "lic": "CC BY-SA 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Pragyan_Ojha.jpg",
+  "w": 229
+ },
+ "0e7d97c6a7": {
+  "name": "Pragyan Ojha",
+  "part": 2,
+  "file": "Pragyan Ojha.jpg",
+  "cut": [
+   46.1,
+   36.7,
+   92.2
+  ],
+  "by": "Dee03",
+  "lic": "CC BY-SA 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Pragyan_Ojha.jpg",
+  "w": 559
+ },
+ "cbbd063163": {
+  "name": "Piyush Chawla",
+  "part": 0,
+  "file": "Piyush Chawla.jpg",
+  "cut": [
+   64.2,
+   24.4,
+   21.3
+  ],
+  "by": "Blnguyen",
+  "lic": "CC BY-SA 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Piyush_Chawla.jpg",
+  "w": 223
+ },
+ "50322d625d": {
+  "name": "Piyush Chawla",
+  "part": 1,
+  "file": "Piyush Chawla.jpg",
+  "cut": [
+   62.9,
+   34.9,
+   18.1
+  ],
+  "by": "Blnguyen",
+  "lic": "CC BY-SA 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Piyush_Chawla.jpg",
+  "w": 189
+ },
+ "c53ca0844d": {
+  "name": "Piyush Chawla",
+  "part": 2,
+  "file": "Piyush Chawla.jpg",
+  "cut": [
+   57.6,
+   27.5,
+   44.1
+  ],
+  "by": "Blnguyen",
+  "lic": "CC BY-SA 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Piyush_Chawla.jpg",
+  "w": 462
+ },
  "6aa0f98c88": {
   "name": "Sunil Narine",
   "part": 0,
@@ -1394,6 +1724,51 @@
   "page": "https://commons.wikimedia.org/wiki/File:Sunil_Narine.jpg",
   "w": 282
  },
+ "9a77deeae0": {
+  "name": "Kieron Pollard",
+  "part": 0,
+  "file": "Kieron Pollard.jpg",
+  "cut": [
+   37.6,
+   24.3,
+   36.2
+  ],
+  "by": "Adelaide Strikers",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Kieron_Pollard.jpg",
+  "w": 184
+ },
+ "eb138b72d1": {
+  "name": "Kieron Pollard",
+  "part": 1,
+  "file": "Kieron Pollard.jpg",
+  "cut": [
+   40.3,
+   37.8,
+   30.8
+  ],
+  "by": "Adelaide Strikers",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Kieron_Pollard.jpg",
+  "w": 156
+ },
+ "31ff6aebb4": {
+  "name": "Kieron Pollard",
+  "part": 2,
+  "file": "Kieron Pollard.jpg",
+  "cut": [
+   45.6,
+   28.8,
+   58.1
+  ],
+  "by": "Adelaide Strikers",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Kieron_Pollard.jpg",
+  "w": 295
+ },
  "27c6b915ae": {
   "name": "Dwayne Bravo",
   "part": 0,
@@ -1438,6 +1813,81 @@
   "licUrl": "https://creativecommons.org/licenses/by/2.0",
   "page": "https://commons.wikimedia.org/wiki/File:Bravo_at_IIFA_2017_Green_Carpet.jpg",
   "w": 640
+ },
+ "4a488d4575": {
+  "name": "David Warner",
+  "part": 1,
+  "file": "David Warner.jpg",
+  "cut": [
+   36,
+   46.5,
+   23.1
+  ],
+  "by": "YellowMonkey/Blnguyen",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:David_Warner.jpg",
+  "w": 303
+ },
+ "263ee69885": {
+  "name": "David Warner",
+  "part": 2,
+  "file": "David Warner.jpg",
+  "cut": [
+   35.7,
+   36.5,
+   56.2
+  ],
+  "by": "YellowMonkey/Blnguyen",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:David_Warner.jpg",
+  "w": 640
+ },
+ "7435251e7b": {
+  "name": "Shane Watson",
+  "part": 0,
+  "file": "SHANE WATSON (11705862116).jpg",
+  "cut": [
+   38.5,
+   24,
+   17.3
+  ],
+  "by": "NAPARAZZI",
+  "lic": "CC BY-SA 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:SHANE_WATSON_(11705862116).jpg",
+  "w": 299
+ },
+ "db8181fb50": {
+  "name": "Shane Watson",
+  "part": 1,
+  "file": "SHANE WATSON (11705862116).jpg",
+  "cut": [
+   39.5,
+   32.4,
+   14.7
+  ],
+  "by": "NAPARAZZI",
+  "lic": "CC BY-SA 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:SHANE_WATSON_(11705862116).jpg",
+  "w": 254
+ },
+ "34064109cd": {
+  "name": "Shane Watson",
+  "part": 2,
+  "file": "SHANE WATSON (11705862116).jpg",
+  "cut": [
+   43.9,
+   26.9,
+   35.7
+  ],
+  "by": "NAPARAZZI",
+  "lic": "CC BY-SA 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:SHANE_WATSON_(11705862116).jpg",
+  "w": 619
  },
  "ee6a51e133": {
   "name": "Steve Smith",
@@ -1529,6 +1979,51 @@
   "page": "https://commons.wikimedia.org/wiki/File:Adam_Gilchrist_of_Australia_(cropped).jpg",
   "w": 640
  },
+ "7328c20c8b": {
+  "name": "Pat Cummins",
+  "part": 0,
+  "file": "Pat Cummins.jpg",
+  "cut": [
+   47.2,
+   28.2,
+   23.3
+  ],
+  "by": "Kolkata Knight Riders - Official",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Pat_Cummins.jpg",
+  "w": 116
+ },
+ "6a07d84b08": {
+  "name": "Pat Cummins",
+  "part": 1,
+  "file": "Pat Cummins.jpg",
+  "cut": [
+   47.6,
+   41.5,
+   20.6
+  ],
+  "by": "Kolkata Knight Riders - Official",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Pat_Cummins.jpg",
+  "w": 103
+ },
+ "a78ba5d9e9": {
+  "name": "Pat Cummins",
+  "part": 2,
+  "file": "Pat Cummins.jpg",
+  "cut": [
+   47.2,
+   32.3,
+   49
+  ],
+  "by": "Kolkata Knight Riders - Official",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Pat_Cummins.jpg",
+  "w": 245
+ },
  "bf953da7da": {
   "name": "Shane Warne",
   "part": 0,
@@ -1619,6 +2114,96 @@
   "page": "https://commons.wikimedia.org/wiki/File:RSA_vs_AUS_Day_1_-_Mitchel_Starch_-2.jpg",
   "w": 640
  },
+ "b9f340f8d8": {
+  "name": "Michael Hussey",
+  "part": 0,
+  "file": "Mike Hussey 4.jpg",
+  "cut": [
+   54.5,
+   44.2,
+   49
+  ],
+  "by": "YellowMonkey/Blnguyen",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Mike_Hussey_4.jpg",
+  "w": 351
+ },
+ "576a934ba8": {
+  "name": "Michael Hussey",
+  "part": 1,
+  "file": "Mike Hussey 4.jpg",
+  "cut": [
+   55.6,
+   65.6,
+   41.5
+  ],
+  "by": "YellowMonkey/Blnguyen",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Mike_Hussey_4.jpg",
+  "w": 297
+ },
+ "af1be137cd": {
+  "name": "Michael Hussey",
+  "part": 2,
+  "file": "Mike Hussey 4.jpg",
+  "cut": [
+   50,
+   51.5,
+   100
+  ],
+  "by": "YellowMonkey/Blnguyen",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Mike_Hussey_4.jpg",
+  "w": 640
+ },
+ "6240586d3d": {
+  "name": "Travis Head",
+  "part": 0,
+  "file": "Travis Head The Test clip.jpg",
+  "cut": [
+   51.5,
+   24.2,
+   30.7
+  ],
+  "by": "Prime Video AU & NZ",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Travis_Head_The_Test_clip.jpg",
+  "w": 153
+ },
+ "47e681c5ea": {
+  "name": "Travis Head",
+  "part": 1,
+  "file": "Travis Head The Test clip.jpg",
+  "cut": [
+   51.8,
+   37.5,
+   26
+  ],
+  "by": "Prime Video AU & NZ",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Travis_Head_The_Test_clip.jpg",
+  "w": 130
+ },
+ "d9a7f92b1c": {
+  "name": "Travis Head",
+  "part": 2,
+  "file": "Travis Head The Test clip.jpg",
+  "cut": [
+   51,
+   29.5,
+   63.3
+  ],
+  "by": "Prime Video AU & NZ",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Travis_Head_The_Test_clip.jpg",
+  "w": 317
+ },
  "657c11b5ce": {
   "name": "Matthew Hayden",
   "part": 0,
@@ -1663,6 +2248,51 @@
   "licUrl": "https://creativecommons.org/licenses/by/3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Matthew_Hayden_Image.jpg",
   "w": 313
+ },
+ "999a79fe78": {
+  "name": "AB de Villiers",
+  "part": 0,
+  "file": "AB de Villiers 2.jpg",
+  "cut": [
+   53.2,
+   22.1,
+   23.4
+  ],
+  "by": "paddynapper",
+  "lic": "CC BY-SA 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:AB_de_Villiers_2.jpg",
+  "w": 449
+ },
+ "c9385aa0a6": {
+  "name": "AB de Villiers",
+  "part": 1,
+  "file": "AB de Villiers 2.jpg",
+  "cut": [
+   53.8,
+   34,
+   19.8
+  ],
+  "by": "paddynapper",
+  "lic": "CC BY-SA 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:AB_de_Villiers_2.jpg",
+  "w": 380
+ },
+ "050db0e5a1": {
+  "name": "AB de Villiers",
+  "part": 2,
+  "file": "AB de Villiers 2.jpg",
+  "cut": [
+   45.4,
+   26.4,
+   48.2
+  ],
+  "by": "paddynapper",
+  "lic": "CC BY-SA 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:AB_de_Villiers_2.jpg",
+  "w": 640
  },
  "58764593b9": {
   "name": "David Miller",
@@ -1709,6 +2339,51 @@
   "page": "https://commons.wikimedia.org/wiki/File:David_Miller_2025_interview_(cropped).png",
   "w": 501
  },
+ "58af175934": {
+  "name": "Kagiso Rabada",
+  "part": 0,
+  "file": "RSA vs AUS Day 2 - Kagiso Rabada.jpg",
+  "cut": [
+   54,
+   19.6,
+   14.3
+  ],
+  "by": "EGilham",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:RSA_vs_AUS_Day_2_-_Kagiso_Rabada.jpg",
+  "w": 274
+ },
+ "9950f90eb3": {
+  "name": "Kagiso Rabada",
+  "part": 1,
+  "file": "RSA vs AUS Day 2 - Kagiso Rabada.jpg",
+  "cut": [
+   54.8,
+   25.6,
+   12.1
+  ],
+  "by": "EGilham",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:RSA_vs_AUS_Day_2_-_Kagiso_Rabada.jpg",
+  "w": 232
+ },
+ "091fa77ae4": {
+  "name": "Kagiso Rabada",
+  "part": 2,
+  "file": "RSA vs AUS Day 2 - Kagiso Rabada.jpg",
+  "cut": [
+   50.2,
+   21.4,
+   29.4
+  ],
+  "by": "EGilham",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:RSA_vs_AUS_Day_2_-_Kagiso_Rabada.jpg",
+  "w": 564
+ },
  "2c46c0b126": {
   "name": "Jacques Kallis",
   "part": 0,
@@ -1753,6 +2428,51 @@
   "licUrl": "https://creativecommons.org/licenses/by/3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Jacques_Kallis_6.jpg",
   "w": 421
+ },
+ "b80782bfc6": {
+  "name": "Morne Morkel",
+  "part": 0,
+  "file": "Morne Morkel 5.jpg",
+  "cut": [
+   53,
+   38.8,
+   38.1
+  ],
+  "by": "Kolkata Knight Riders - Official",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Morne_Morkel_5.jpg",
+  "w": 166
+ },
+ "90505df640": {
+  "name": "Morne Morkel",
+  "part": 1,
+  "file": "Morne Morkel 5.jpg",
+  "cut": [
+   55,
+   61.3,
+   32.3
+  ],
+  "by": "Kolkata Knight Riders - Official",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Morne_Morkel_5.jpg",
+  "w": 140
+ },
+ "2b86303fc1": {
+  "name": "Morne Morkel",
+  "part": 2,
+  "file": "Morne Morkel 5.jpg",
+  "cut": [
+   50.6,
+   48.3,
+   78.8
+  ],
+  "by": "Kolkata Knight Riders - Official",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Morne_Morkel_5.jpg",
+  "w": 343
  },
  "5e691eabb3": {
   "name": "Jos Buttler",
@@ -1799,6 +2519,51 @@
   "page": "https://commons.wikimedia.org/wiki/File:Jos_Buttler_in_2023.jpg",
   "w": 640
  },
+ "ef1fe4ce54": {
+  "name": "Ben Stokes",
+  "part": 0,
+  "file": "3 14 Captain Ben (cropped) (cropped).jpg",
+  "cut": [
+   56,
+   24.5,
+   26.8
+  ],
+  "by": "Dave Morton",
+  "lic": "Public domain",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:3_14_Captain_Ben_(cropped)_(cropped).jpg",
+  "w": 151
+ },
+ "b671b8c6b8": {
+  "name": "Ben Stokes",
+  "part": 1,
+  "file": "3 14 Captain Ben (cropped) (cropped).jpg",
+  "cut": [
+   56.3,
+   37,
+   22.7
+  ],
+  "by": "Dave Morton",
+  "lic": "Public domain",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:3_14_Captain_Ben_(cropped)_(cropped).jpg",
+  "w": 128
+ },
+ "03db4bcb10": {
+  "name": "Ben Stokes",
+  "part": 2,
+  "file": "3 14 Captain Ben (cropped) (cropped).jpg",
+  "cut": [
+   50.6,
+   28.7,
+   55.3
+  ],
+  "by": "Dave Morton",
+  "lic": "Public domain",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:3_14_Captain_Ben_(cropped)_(cropped).jpg",
+  "w": 312
+ },
  "1f2a918bf3": {
   "name": "Sam Curran",
   "part": 0,
@@ -1844,6 +2609,51 @@
   "page": "https://commons.wikimedia.org/wiki/File:The_Prime_Minister_welcomes_the_World_Cup_winning_cricketers_(52764650104)_-_Sam_Curran_(cropped).jpg",
   "w": 299
  },
+ "8ed42072fa": {
+  "name": "Jonny Bairstow",
+  "part": 0,
+  "file": "20150621-Jonny-Bairstow.jpg",
+  "cut": [
+   60.2,
+   41.4,
+   62.4
+  ],
+  "by": "Mcadge",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:20150621-Jonny-Bairstow.jpg",
+  "w": 224
+ },
+ "e5f60b07b9": {
+  "name": "Jonny Bairstow",
+  "part": 1,
+  "file": "20150621-Jonny-Bairstow.jpg",
+  "cut": [
+   54.4,
+   62.4,
+   52.8
+  ],
+  "by": "Mcadge",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:20150621-Jonny-Bairstow.jpg",
+  "w": 190
+ },
+ "15d8f7b774": {
+  "name": "Jonny Bairstow",
+  "part": 2,
+  "file": "20150621-Jonny-Bairstow.jpg",
+  "cut": [
+   51.4,
+   50,
+   97.2
+  ],
+  "by": "Mcadge",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:20150621-Jonny-Bairstow.jpg",
+  "w": 349
+ },
  "093acbaa6b": {
   "name": "Brendon McCullum",
   "part": 0,
@@ -1888,6 +2698,141 @@
   "licUrl": "https://creativecommons.org/licenses/by/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Brendon_McCullum_ONZM_(cropped).jpg",
   "w": 276
+ },
+ "24622883f2": {
+  "name": "Kane Williamson",
+  "part": 0,
+  "file": "Kane Williamson.jpg",
+  "cut": [
+   50,
+   33.6,
+   25
+  ],
+  "by": "CRICKETNEXT",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Kane_Williamson.jpg",
+  "w": 112
+ },
+ "0b4e18bee6": {
+  "name": "Kane Williamson",
+  "part": 1,
+  "file": "Kane Williamson.jpg",
+  "cut": [
+   48.9,
+   48.6,
+   22.9
+  ],
+  "by": "CRICKETNEXT",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Kane_Williamson.jpg",
+  "w": 103
+ },
+ "b4f3932e94": {
+  "name": "Kane Williamson",
+  "part": 2,
+  "file": "Kane Williamson.jpg",
+  "cut": [
+   50.2,
+   38,
+   54.4
+  ],
+  "by": "CRICKETNEXT",
+  "lic": "CC BY 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Kane_Williamson.jpg",
+  "w": 244
+ },
+ "62faa3ce36": {
+  "name": "Trent Boult",
+  "part": 0,
+  "file": "2018.02.03.22.23.14-AUSvNZL T20 AUS innings, SCG (39533156665).jpg",
+  "cut": [
+   57,
+   26.3,
+   21.7
+  ],
+  "by": "www.davidmolloyphotography.com from Sydney, Australia",
+  "lic": "CC BY 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:2018.02.03.22.23.14-AUSvNZL_T20_AUS_innings,_SCG_(39533156665).jpg",
+  "w": 325
+ },
+ "e8a9b9225c": {
+  "name": "Trent Boult",
+  "part": 1,
+  "file": "2018.02.03.22.23.14-AUSvNZL T20 AUS innings, SCG (39533156665).jpg",
+  "cut": [
+   57.8,
+   39,
+   18.4
+  ],
+  "by": "www.davidmolloyphotography.com from Sydney, Australia",
+  "lic": "CC BY 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:2018.02.03.22.23.14-AUSvNZL_T20_AUS_innings,_SCG_(39533156665).jpg",
+  "w": 275
+ },
+ "08b9ab1e92": {
+  "name": "Trent Boult",
+  "part": 2,
+  "file": "2018.02.03.22.23.14-AUSvNZL T20 AUS innings, SCG (39533156665).jpg",
+  "cut": [
+   55.2,
+   30.3,
+   44.9
+  ],
+  "by": "www.davidmolloyphotography.com from Sydney, Australia",
+  "lic": "CC BY 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:2018.02.03.22.23.14-AUSvNZL_T20_AUS_innings,_SCG_(39533156665).jpg",
+  "w": 640
+ },
+ "1eac035191": {
+  "name": "Lasith Malinga",
+  "part": 0,
+  "file": "Lasith Malinga tossing a cricket ball at practice.jpg",
+  "cut": [
+   48.4,
+   33.6,
+   22.3
+  ],
+  "by": "paddynapper",
+  "lic": "CC BY-SA 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Lasith_Malinga_tossing_a_cricket_ball_at_practice.jpg",
+  "w": 428
+ },
+ "4d18fb20cc": {
+  "name": "Lasith Malinga",
+  "part": 1,
+  "file": "Lasith Malinga tossing a cricket ball at practice.jpg",
+  "cut": [
+   46.2,
+   43.8,
+   18.8
+  ],
+  "by": "paddynapper",
+  "lic": "CC BY-SA 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Lasith_Malinga_tossing_a_cricket_ball_at_practice.jpg",
+  "w": 360
+ },
+ "6997772bc0": {
+  "name": "Lasith Malinga",
+  "part": 2,
+  "file": "Lasith Malinga tossing a cricket ball at practice.jpg",
+  "cut": [
+   53.4,
+   36.9,
+   39.1
+  ],
+  "by": "paddynapper",
+  "lic": "CC BY-SA 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Lasith_Malinga_tossing_a_cricket_ball_at_practice.jpg",
+  "w": 640
  },
  "157823803e": {
   "name": "Muttiah Muralitharan",
